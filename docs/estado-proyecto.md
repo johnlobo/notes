@@ -1,0 +1,64 @@
+# Estado de Notes
+
+Actualizado el **19 de diciembre de 2026**.
+
+## Situación actual
+
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.8 · Adjuntos y atajos de teclado](https://github.com/johnlobo/notes/releases/tag/v0.1.8)**, correspondiente al commit `68cde4f980ab22363126d8d48ba4e16b1ad383a5`.
+
+| Recurso | Ubicación |
+| --- | --- |
+| Aplicación | https://notes.vps1.digitalpartners.es/admin |
+| API de LoboBase | https://notes.apps.vps1.digitalpartners.es |
+| Repositorio público | https://github.com/johnlobo/notes |
+| Directorio de trabajo | `/config/workspace/CloudNotes` |
+| Despliegue en el VPS | `/home/ubuntu/docker/notes` |
+
+El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre anterior, CloudNotes.
+
+## Funcionalidades completadas
+
+- Identidad mediante LoboBase, PocketBase y el proveedor OIDC de Rauthy. El acceso se realiza en la misma pestaña, sin ventana emergente.
+- Datos privados por usuario, sin credenciales de administrador en la aplicación.
+- Crear y editar notas, guardado automático, búsqueda, favoritos, etiquetas, papelera y restauración.
+- Libretas para agrupar notas y cambiar la libreta de una nota.
+- Editor con negrita, cursiva, subrayado, tachado, títulos, listas, tareas, citas, enlaces y deshacer/rehacer.
+- Tablas: insertar con dimensiones configurables, añadir y eliminar filas o columnas, alternar encabezados, combinar y dividir celdas, ajustar anchos y eliminar la tabla.
+- Subida de archivos y pegado de imágenes desde el portapapeles, con almacenamiento privado.
+- Selección de imágenes para copiar, cortar, pegar y borrar mediante botones o teclado. Las copias entre notas generan adjuntos independientes.
+- Eliminación definitiva de adjuntos desde su papelera, con confirmación. Si el archivo sigue insertado en el texto, primero hay que quitar su imagen o enlace.
+- Atajos Alt con nombres en inglés en los tooltips: Bold Alt+B, Italic Alt+I, Underline Alt+U, Strikethrough Alt+S, además de títulos, listas, citas, enlaces, tablas y deshacer/rehacer.
+- Importación ENEX de Evernote con vista previa, conservación de fechas y etiquetas, adjuntos privados y detección de duplicados.
+- Interfaz adaptable a móvil, logo y favicon.
+
+Las instrucciones de uso y la lista completa de atajos están en el [README](../README.md).
+
+## Arquitectura y operación
+
+- Next.js 15 y React 19, con Tiptap como editor; ejecución en Node 24.
+- LoboBase aloja PocketBase y las colecciones `notebooks`, `notes` y `attachments`. Los datos y las copias de seguridad corresponden a este servicio.
+- El contenedor web `notes` usa la red externa `proxy` y queda detrás de Caddy, sin publicar puertos en el host.
+- GitHub Actions ejecuta CI en cada push y pull request. Publicar una release construye la imagen en GHCR y despliega mediante SSH.
+- El despliegue verifica el SHA instalado y la respuesta HTTPS pública.
+- Las funciones incorporadas en v0.1.7 y v0.1.8 no requieren volver a importar las colecciones.
+
+## Validación de la versión desplegada
+
+- [CI de v0.1.8](https://github.com/johnlobo/notes/actions/runs/50406328196): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.8](https://github.com/johnlobo/notes/actions/runs/50406667532): completado correctamente, incluida la comprobación de la web pública.
+- Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
+- Comprobación pública del 19 de diciembre de 2026: `/admin` responde HTTP 200.
+
+## Comportamientos y límites conocidos
+
+- Quitar una imagen o un enlace del texto conserva el archivo en Adjuntos para permitir deshacer. El borrado definitivo es una operación separada, irreversible y reinicia el historial de deshacer de esa nota.
+- Los atajos Alt actúan con el foco en el contenido de la nota; los botones muestran la combinación correspondiente.
+- Los archivos están limitados a 20 MiB por adjunto. La importación admite hasta 50 MiB y 2000 notas por archivo ENEX.
+- El importador avisa sobre contenido cifrado, imágenes remotas y enlaces internos de Evernote que requieren revisión manual.
+- Las vistas previas de importación caducan y se pierden al reiniciar el contenedor. La importación no es una transacción global; una interrupción puede requerir revisar una nota incompleta.
+- Las pruebas automáticas de identidad utilizan un proveedor local de prueba. La verificación del acceso real depende de una cuenta autorizada en Rauthy.
+
+## Pendientes
+
+No quedan cambios de funcionalidad aprobados pendientes de implementar o desplegar en esta conversación. Las siguientes mejoras quedan por definir con el usuario.
+

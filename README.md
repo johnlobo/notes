@@ -2,6 +2,10 @@
 
 Aplicación privada de notas con libretas, etiquetas, favoritos, papelera, editor enriquecido e importación de Evernote (ENEX). Identidad y almacenamiento en [LoboBase](https://github.com/johnlobo/LoboBase), con Rauthy y un PocketBase propio.
 
+## Estado del proyecto
+
+En producción con **[v0.1.8](https://github.com/johnlobo/notes/releases/tag/v0.1.8)**. Consulta el [estado actualizado del proyecto](docs/estado-proyecto.md) para ver las funcionalidades completadas, arquitectura, verificaciones y pendientes. Aplicación: https://notes.vps1.digitalpartners.es/admin.
+
 ## Desarrollo
 
 Node 24. Las colecciones deben estar importadas previamente en la app de LoboBase.
@@ -81,13 +85,13 @@ npx playwright install chromium
 python3 scripts/check-pocketbase-schema.py --pocketbase /ruta/pocketbase --web
 ```
 
-Estas pruebas usan usuarios y tokens locales; la ventana emergente real de Rauthy debe probarse con una cuenta autorizada tras desplegar la web. No necesitan una contraseña de administrador de producción.
+Estas pruebas usan usuarios y tokens locales; el acceso real mediante Rauthy en la misma pestaña debe probarse con una cuenta autorizada tras desplegar la web. No necesitan una contraseña de administrador de producción.
 
 ## Despliegue
 
 - `Dockerfile`: Next.js standalone en Node 24, usuario sin privilegios, sin SQLite ni volumen local de notas.
 - `compose.yml`: red externa `proxy`, sin publicar puertos al host.
-- `deploy/notes.caddy`: sitio provisional `notes.vps1.digitalpartners.es`, separado del API `notes.apps.vps1.digitalpartners.es`.
+- `deploy/notes.caddy`: sitio `notes.vps1.digitalpartners.es`, separado del API `notes.apps.vps1.digitalpartners.es`.
 - GitHub Actions: comprobaciones en CI y, al publicar una release, imagen GHCR y despliegue SSH en `/home/ubuntu/docker/notes`.
 
 La acción presupone un repositorio `johnlobo/notes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. `deploy/install.sh` prepara `/home/ubuntu/docker/notes`, instala Compose, espera a que la aplicación responda y añade su bloque de Caddy si no existe, con copia de seguridad, validación y restauración en caso de fallo. Usa el Caddy existente en `/home/ubuntu/docker/caddy/Caddyfile`, su contenedor `caddy` y la red `proxy`, siguiendo Go. La acción comprueba después la URL HTTPS pública. No configura secretos ni modifica LoboBase.
