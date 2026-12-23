@@ -4,7 +4,7 @@ services:
     container_name: notes
     restart: unless-stopped
     environment:
-      PUBLIC_BASE_URL: https://notes.vps1.digitalpartners.es
+      PUBLIC_BASE_URL: https://notes.dp360.eu
       POCKETBASE_URL: https://notes.apps.vps1.digitalpartners.es
       TZ: Europe/Madrid
     networks: [proxy]

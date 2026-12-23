@@ -8,7 +8,7 @@ La aplicación está desplegada en producción. La última versión publicada y 
 
 | Recurso | Ubicación |
 | --- | --- |
-| Aplicación | https://notes.vps1.digitalpartners.es/admin |
+| Aplicación | https://notes.dp360.eu/admin |
 | API de LoboBase | https://notes.apps.vps1.digitalpartners.es |
 | Repositorio público | https://github.com/johnlobo/notes |
 | Directorio de trabajo | `/config/workspace/CloudNotes` |

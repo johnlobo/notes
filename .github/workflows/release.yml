@@ -78,4 +78,4 @@ jobs:
             exit 1
           fi
       - name: Verify public website
-        run: curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 https://notes.vps1.digitalpartners.es/admin -o /dev/null
+        run: curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 https://notes.dp360.eu/admin -o /dev/null

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-CALLBACK = 'https://notes.vps1.digitalpartners.es/auth/callback'
+CALLBACK = 'https://notes.dp360.eu/auth/callback'
 names = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}']).decode().splitlines()
 candidates = []
 for name in names:

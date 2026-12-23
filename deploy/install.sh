@@ -32,7 +32,7 @@ for attempt in $(seq 1 30); do
 done
 "$ready" || { echo 'Notes did not become ready; Caddy has not been changed.'; exit 1; }
 # Preserve existing sites. If this hostname already exists, keep its routing intact.
-if ! grep -Eq '^[[:space:]]*notes\.vps1\.digitalpartners\.es([[:space:]]|\{)' "$caddy_file"; then
+if ! grep -Eq '^[[:space:]]*notes\.dp360\.eu([[:space:]]|\{)' "$caddy_file"; then
     caddy_backup="$caddy_file.bak-notes-$(date -u +%Y%m%dT%H%M%SZ)"
     cp "$caddy_file" "$caddy_backup"
     printf '\n' >> "$caddy_file"
@@ -49,6 +49,6 @@ if ! grep -Eq '^[[:space:]]*notes\.vps1\.digitalpartners\.es([[:space:]]|\{)' "$
         exit 1
     fi
 fi
-printf '%s\n' 'Notes ready: https://notes.vps1.digitalpartners.es/admin'
+printf '%s\n' 'Notes ready: https://notes.dp360.eu/admin'
 
 printf 'NOTES_DEPLOY_OK %s\n' "$source_sha"
