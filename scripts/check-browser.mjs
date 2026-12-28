@@ -191,6 +191,7 @@ import assert from 'node:assert/strict';
   console.log('PASS: Alt formatting shortcuts, English tooltips, attachment reference protection, cancel, failure and permanent deletion');
   // Untitled notes use a real placeholder, including after content-only saves and reloads.
   await page.locator('.new-note').click();
+  await page.waitForFunction(()=>{const title=document.querySelector('[aria-label="Título de la nota"]');return title&&title.value===''&&!title.disabled;});
   const noteTitle=page.getByLabel('Título de la nota');
   assert.equal(await noteTitle.inputValue(),'');assert.equal(await noteTitle.getAttribute('placeholder'),'Sin Titulo');assert(await noteTitle.evaluate(element=>element.matches(':placeholder-shown')));
   await page.getByLabel('Contenido de la nota').fill('Contenido de una nota sin título');
