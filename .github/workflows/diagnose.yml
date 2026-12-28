@@ -22,8 +22,22 @@ jobs:
             docker inspect caddy --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
             echo 'Expected site in host configuration:'
             grep -n -A 3 -B 1 'notes.dp360.eu' /home/ubuntu/docker/caddy/Caddyfile || true
-            echo 'Matching TLS messages:'
-            docker logs --since 20m caddy 2>&1 | grep -E 'notes\.vps1|notes' | tail -40 || true
+            echo 'Application memory and restart state:'
+            docker inspect notes --format 'OOMKilled={{.State.OOMKilled}} Restarts={{.RestartCount}} Started={{.State.StartedAt}} MemoryLimit={{.HostConfig.Memory}}'
+            docker stats --no-stream --format 'Memory={{.MemUsage}} CPU={{.CPUPerc}}' notes
+            echo 'Application memory errors (no request content):'
+            docker logs --since 2h notes 2>&1 | grep -E 'heap out of memory|Reached heap limit|Allocation failed|FATAL ERROR|SIGKILL|ENOMEM' | tail -10 || true
+            echo 'Proxy import failures (request headers omitted):'
+            docker logs --since 2h caddy 2>&1 | python3 -c '
+            import json,sys
+            for line in sys.stdin:
+                try:
+                    d=json.loads(line); r=d.get("request",{})
+                    if r.get("host")=="notes.dp360.eu" and r.get("uri", "").startswith("/api/imports"):
+                        print(json.dumps({k:d.get(k) for k in ["level","msg","status","duration"]}))
+                except ValueError:
+                    pass
+            '
             echo 'Local HTTPS with the public hostname:'
             curl -I --max-time 15 --connect-to notes.dp360.eu:443:127.0.0.1:443 https://notes.dp360.eu/admin || true
             echo 'Application readiness:'
