@@ -1,10 +1,10 @@
 # Estado de Notes
 
-Actualizado el **28 de diciembre de 2026**.
+Actualizado el **29 de diciembre de 2026**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.9 · Placeholder del título](https://github.com/johnlobo/notes/releases/tag/v0.1.9)**, correspondiente al commit `75f8f2addc508b209a61a7319063fa2e8605947f`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.10 · Importación ENEX con adjuntos grandes](https://github.com/johnlobo/notes/releases/tag/v0.1.10)**, correspondiente al commit `f7a2e48e688b90b984ea5b00719361ebd5af3152`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -30,6 +30,7 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Eliminación definitiva de adjuntos desde su papelera, con confirmación. Si el archivo sigue insertado en el texto, primero hay que quitar su imagen o enlace.
 - Atajos Alt con nombres en inglés en los tooltips: Bold Alt+B, Italic Alt+I, Underline Alt+U, Strikethrough Alt+S, además de títulos, listas, citas, enlaces, tablas y deshacer/rehacer.
 - Importación ENEX de Evernote con vista previa, conservación de fechas y etiquetas, adjuntos privados y detección de duplicados.
+- Corregido el agotamiento de memoria al leer adjuntos base64 grandes durante la vista previa ENEX. Duplicados consultados por lotes y mensajes específicos para errores HTTP del servidor.
 - Interfaz adaptable a móvil, logo y favicon.
 
 Las instrucciones de uso y la lista completa de atajos están en el [README](../README.md).
@@ -41,14 +42,15 @@ Las instrucciones de uso y la lista completa de atajos están en el [README](../
 - El contenedor web `notes` usa la red externa `proxy` y queda detrás de Caddy, sin publicar puertos en el host.
 - GitHub Actions ejecuta CI en cada push y pull request. Publicar una release construye la imagen en GHCR y despliega mediante SSH.
 - El despliegue verifica el SHA instalado y la respuesta HTTPS pública.
-- Las funciones incorporadas en v0.1.7, v0.1.8 y v0.1.9 no requieren volver a importar las colecciones.
+- Las funciones incorporadas hasta v0.1.10 no requieren volver a importar las colecciones.
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.9](https://github.com/johnlobo/notes/actions/runs/52196214675): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.9](https://github.com/johnlobo/notes/actions/runs/52196518942): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.10](https://github.com/johnlobo/notes/actions/runs/52409715581): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.10](https://github.com/johnlobo/notes/actions/runs/52410021600): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
-- Comprobación pública del 28 de diciembre de 2026: `/admin` responde HTTP 200.
+- Regresión ENEX: vista previa de un archivo sintético de unos 27 MB con 145 notas y un adjunto de 20 MiB, con heap de Node limitado a 256 MB; la aplicación continúa respondiendo.
+- Comprobación pública del 29 de diciembre de 2026: `/admin` responde HTTP 200.
 
 ## Comportamientos y límites conocidos
 
