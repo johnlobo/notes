@@ -63,9 +63,12 @@ jobs:
           capture_stdout: true
           script: |
             set -eu
+            # Sesión de ghcr.io solo para este despliegue: el token caduca y, guardado en ~/.docker, bloquea a las demás apps.
+            export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             install_dir="$(mktemp -d)"
-            trap 'rm -rf "$install_dir"' EXIT
+            trap 'rm -rf "$install_dir" "$DOCKER_CONFIG"' EXIT
             curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/install.sh" -o "$install_dir/install.sh"
             bash "$install_dir/install.sh" "$SOURCE_SHA"
       - name: Verify Notes installer actually ran
