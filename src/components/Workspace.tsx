@@ -4,10 +4,10 @@ import { BookOpen, Search, Plus, FileText, Star, Trash2, Upload, Cloud, ChevronR
 import Editor, {type EditorHandle} from './Editor';
 import type { Note } from '@/lib/types';
 import { INLINE_IMAGE_TYPES, type UploadedImage } from '@/lib/clipboard';
+import { api } from '@/lib/api-client';
 type Notebook={id:string;name:string};type Attachment={id:string;name:string;mime:string;size?:number};
 type Draft=Note&{attachments:Attachment[]};type Summary=Omit<Note,'content'>&{preview:string};
 type Preview={id:string;notes:{title:string;created:string;resources:number;warnings:string[];duplicate:boolean}[]};
-async function api<T>(url:string,options?:RequestInit):Promise<T>{const res=await fetch(`/api/${url}`,options);if(!res.ok){const data=await res.json().catch(()=>({error:'Error de conexión'}));throw new Error(data.error||'No se pudo completar la operación');}return res.json();}
 const json=(body:unknown,method='POST')=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const date=(v:string)=>new Intl.DateTimeFormat('es',{day:'numeric',month:'short'}).format(new Date(v));
 export default function Workspace({userName,onLogout}:{userName:string;onLogout:()=>Promise<void>}){
@@ -71,8 +71,8 @@ export default function Workspace({userName,onLogout}:{userName:string;onLogout:
   finally{uploading.current=false;setBusy(false);setUploadStatus('');}
   return images;
  }
- async function previewFile(file?:File){if(!file)return;if(file.size>50*1024*1024){setError('Máximo 50 MB por archivo ENEX. Exporta en partes si es necesario.');return;}setBusy(true);setPreview(null);setReport(null);try{setPreview(await api<Preview>('imports',{method:'POST',headers:{'X-Filename':encodeURIComponent(file.name)},body:file}));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- async function confirmImport(){if(!preview)return;setBusy(true);try{setReport(await api(`imports/${preview.id}`,json({notebook:destination})));setPreview(null);await select(destination);await reloadRef.current();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function previewFile(file?:File){if(!file)return;if(file.size>50*1024*1024){setError('Máximo 50 MB por archivo ENEX. Exporta en partes si es necesario.');return;}setBusy(true);setError('');setPreview(null);setReport(null);try{setPreview(await api<Preview>('imports',{method:'POST',headers:{'X-Filename':encodeURIComponent(file.name)},body:file}));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function confirmImport(){if(!preview)return;setBusy(true);setError('');try{setReport(await api(`imports/${preview.id}`,json({notebook:destination})));setPreview(null);await select(destination);await reloadRef.current();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const filtered=notes.filter(n=>(filter==='all'||filter==='trash'||filter==='favorites'&&n.favorite||n.notebook===filter)&&(!tag||n.tags.includes(tag)));
  const tags=[...new Set(notes.flatMap(n=>n.tags))].sort();
  const title=filter==='all'?'Todas las notas':filter==='favorites'?'Favoritos':trash?'Papelera':books.find(b=>b.id===filter)?.name||'Todas las notas';

@@ -28,3 +28,14 @@ it('preserves editable table spans and widths without arbitrary styles',()=>{
  const html=cleanHtml('<p><s>Tachado</s></p><table><tbody><tr><th colspan="2" colwidth="100,150" style="background:red">Cabecera</th></tr><tr><td rowspan="2" colwidth="99999">Dato</td><td colwidth="bad">Otro</td></tr></tbody></table>');
  expect(html).toContain('<s>Tachado</s>');expect(html).toContain('colspan="2"');expect(html).toContain('rowspan="2"');expect(html).toContain('colwidth="100,150"');expect(html).not.toContain('99999');expect(html).not.toContain('bad');expect(html).not.toContain('style=');
 });
+
+it('imports a large base64 attachment without losing bytes, metadata or ENML',()=>{
+ const bytes=Buffer.alloc(20*1024*1024,65),encoded=bytes.toString('base64');
+ const xml=`<en-export><note><title>Adjunto grande</title><created>20261229T120000Z</created><updated>20261229T120000Z</updated><content><![CDATA[<en-note>Contenido</en-note>]]></content><resource><data encoding="base64">\n${encoded}\n</data><mime>application/octet-stream</mime><resource-attributes><file-name>grande.bin</file-name></resource-attributes></resource></note></en-export>`;
+ const [note]=parseEnex(xml);expect(note.title).toBe('Adjunto grande');expect(note.content).toBe('<en-note>Contenido</en-note>');expect(note.resources[0].name).toBe('grande.bin');expect(note.resources[0].bytes.equals(bytes)).toBe(true);
+},15000);
+it('accepts base64 inside CDATA and rejects malformed resource data',()=>{
+ const wrap=(value:string)=>`<en-export><note><title>X</title><resource><data encoding="base64">${value}</data><mime>text/plain</mime></resource></note></en-export>`;
+ expect(parseEnex(wrap('<![CDATA[aGVsbG8=]]>'))[0].resources[0].bytes.toString()).toBe('hello');
+ expect(()=>parseEnex(wrap('not base64!'))).toThrow('base64 inválido');
+});

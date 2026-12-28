@@ -12,8 +12,10 @@ export async function previewImport(pb:PocketBase,bytes:Buffer){
  if([...previews.values()].filter(p=>p.owner===owner).length>=3)throw new HttpError(429,'Hay 3 importaciones pendientes. Confírmalas o espera una hora.');
  if([...previews.values()].reduce((s,p)=>s+p.size,0)+bytes.length>100*1024*1024)throw new HttpError(429,'El importador está ocupado. Inténtalo más tarde.');
  let notes;try{notes=parseEnex(bytes.toString('utf8'));}catch(e){throw new HttpError(400,(e as Error).message);}
- assert(notes.length,'No hay notas en el archivo');const seen=new Set<string>();const summary=[];
- for(const n of notes){const duplicate=seen.has(n.hash)||!!await existing(pb,n.hash);seen.add(n.hash);summary.push({title:n.title,created:n.created,resources:n.resources.length,warnings:n.warnings,duplicate});}
+ assert(notes.length,'No hay notas en el archivo');
+ const hashes=await pb.collection('notes').getFullList({filter:'source_hash != ""',fields:'source_hash'});
+ const seen=new Set<string>(hashes.map(row=>String(row.source_hash)));const summary=[];
+ for(const n of notes){const duplicate=seen.has(n.hash);seen.add(n.hash);summary.push({title:n.title,created:n.created,resources:n.resources.length,warnings:n.warnings,duplicate});}
  const id=randomUUID();previews.set(id,{owner,expires:Date.now()+3600_000,notes,size:bytes.length,running:false});setTimeout(()=>{if(!previews.get(id)?.running)previews.delete(id);},3600_000).unref();return {id,notes:summary};
 }
 export async function confirmImport(pb:PocketBase,id:string,notebook:string){

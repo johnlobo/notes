@@ -69,6 +69,8 @@ Se admiten PNG, JPEG, GIF, WebP y AVIF de hasta 20 MiB por imagen. Copiar solame
 
 Selecciona un archivo `.enex` de hasta 50 MiB y 2000 notas, revisa la vista previa y elige una libreta de destino. Se conservan etiquetas, fechas originales (`source_created` y `source_updated`) y adjuntos de hasta 20 MiB. El SHA-256 evita repetir una nota ya importada, incluso si está en la papelera. Los enlaces internos, el texto cifrado y las imágenes remotas se notifican para revisión.
 
+Los adjuntos base64 se leen como bloques de texto, evitando agotar la memoria al abrir archivos ENEX con adjuntos grandes. La comprobación de duplicados de la vista previa consulta las huellas existentes por lotes. Los fallos HTTP del servidor muestran un mensaje específico, en lugar de confundirse con un error de conexión del navegador.
+
 Las vistas previas se mantienen en memoria durante un máximo de una hora; se pierden al reiniciar el contenedor. Hay que volver a seleccionar el archivo si caducan. No se crean notas hasta confirmar. La importación se completa nota a nota: ante un fallo se intenta retirar la nota incompleta y se informa de los problemas; las notas completadas permanecen y se omiten al repetir la importación. No hay una transacción global entre notas, archivos y peticiones a PocketBase. Un cierre abrupto puede dejar una nota incompleta que habrá que revisar manualmente.
 
 ## Comprobaciones

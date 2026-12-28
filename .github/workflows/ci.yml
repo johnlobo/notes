@@ -31,4 +31,6 @@ jobs:
           unzip -q pocketbase_0.40.6_linux_amd64.zip pocketbase
           chmod +x pocketbase
       - name: Test rules, application and browser against disposable backend
+        env:
+          NODE_OPTIONS: --max-old-space-size=256
         run: python3 scripts/check-pocketbase-schema.py --pocketbase "$RUNNER_TEMP/notes-pocketbase/pocketbase" --web

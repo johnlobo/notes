@@ -286,6 +286,14 @@ def main():
                     assert preview['notes'][0]['duplicate']
                     _, report, _ = web_request('POST', '/api/imports/'+preview['id'], {'notebook': api_book['id']}, acookie)
                     assert report['imported'] == 0 and report['skipped'] == 1
+                    # Regression: a single large base64 text node used to exhaust the Node heap.
+                    payload = base64.b64encode(b'A' * (20 * 1024 * 1024))
+                    large_enex = b'<en-export><note><title>Large import fixture</title><created>20261229T120000Z</created><updated>20261229T120000Z</updated><content><![CDATA[<en-note>Large attachment</en-note>]]></content><resource><data encoding="base64">'+payload+b'</data><mime>application/octet-stream</mime></resource></note>'+b'<note><title>Small fixture</title><content><![CDATA[<en-note>Text</en-note>]]></content></note>'*144+b'</en-export>'
+                    status, large_preview, _ = web_request('POST', '/api/imports', cookie=acookie, raw=large_enex)
+                    assert status == 200 and len(large_preview['notes']) == 145 and large_preview['notes'][0]['resources'] == 1, (status, large_preview)
+                    assert web_request('GET', '/api/bootstrap', cookie=acookie)[0] == 200
+                    del payload, large_enex, large_preview
+                    print('PASS: ~27 MB ENEX with 145 notes and a 20 MiB attachment previews without restarting the web process')
                     # Browser checks reuse only local test tokens and a local PocketBase endpoint.
                     browser_env = {**web_env, 'CN_TEST_ORIGIN': origin, 'CN_TEST_COOKIE': acookie, 'CN_TEST_NOTE': api_note['id']}
                     checked = subprocess.run(['node', str(project/'scripts/check-browser.mjs')], env=browser_env, capture_output=True, text=True)

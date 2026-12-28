@@ -9,14 +9,16 @@ const date=(v:unknown)=>{const s=String(v||'');const m=/^(\d{4})(\d{2})(\d{2})T(
 export function parseEnex(xml:string):ImportedNote[] {
  if(/<!ENTITY/i.test(xml))throw new Error('No se permiten declaraciones de entidades XML.');
  const valid=XMLValidator.validate(xml);if(valid!==true)throw new Error('El archivo XML no es válido.');
- const data=new XMLParser({ignoreAttributes:false,parseTagValue:false,trimValues:false,processEntities:true}).parse(xml);
+ const data=new XMLParser({ignoreAttributes:false,parseTagValue:false,trimValues:false,processEntities:true,stopNodes:['en-export.note.resource.data']}).parse(xml);
  if(!data['en-export'])throw new Error('El archivo no es una exportación ENEX.');
  const notes=list<Record<string,unknown>>(data['en-export'].note);
  if(notes.length>2000)throw new Error('Máximo 2000 notas por importación. Divide la exportación en varios archivos.');
  return notes.map(n=>{
   const warnings:string[]=[];const title=String(n.title||'Sin título').slice(0,500);const content=String(n.content||'');
   const resources:Resource[]=list<Record<string,unknown>>(n.resource as Record<string,unknown>|undefined).map((r,i)=>{
-   const d=r.data as Record<string,string>|string;const encoded=typeof d==='string'?d:String(d?.['#text']||'');
+   // Base64 is opaque text: parsing it character by character can exhaust the heap.
+   const d=r.data as Record<string,string>|string;const raw=(typeof d==='string'?d:String(d?.['#text']||'')).trim();
+   const encoded=raw.startsWith('<![CDATA[')&&raw.endsWith(']]>')?raw.slice(9,-3):raw;
    const base64=encoded.replace(/\s/g,'');if(base64&&!/^[A-Za-z0-9+/]*={0,2}$/.test(base64))throw new Error(`Adjunto con base64 inválido en «${title}»`);
    const bytes=Buffer.from(base64,'base64');if(bytes.length>20*1024*1024)throw new Error(`Adjunto mayor de 20 MB en «${title}»`);
    const attrs=r['resource-attributes'] as Record<string,string>|undefined;
