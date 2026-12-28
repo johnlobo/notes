@@ -1,10 +1,10 @@
 # Estado de Notes
 
-Actualizado el **19 de diciembre de 2026**.
+Actualizado el **28 de diciembre de 2026**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.8 · Adjuntos y atajos de teclado](https://github.com/johnlobo/notes/releases/tag/v0.1.8)**, correspondiente al commit `68cde4f980ab22363126d8d48ba4e16b1ad383a5`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.9 · Placeholder del título](https://github.com/johnlobo/notes/releases/tag/v0.1.9)**, correspondiente al commit `75f8f2addc508b209a61a7319063fa2e8605947f`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -21,6 +21,7 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Identidad mediante LoboBase, PocketBase y el proveedor OIDC de Rauthy. El acceso se realiza en la misma pestaña, sin ventana emergente.
 - Datos privados por usuario, sin credenciales de administrador en la aplicación.
 - Crear y editar notas, guardado automático, búsqueda, favoritos, etiquetas, papelera y restauración.
+- Título vacío en las notas nuevas, con **Sin Titulo** como placeholder que desaparece al escribir y reaparece al borrar el título. Se conserva al guardar y volver a abrir.
 - Libretas para agrupar notas y cambiar la libreta de una nota.
 - Editor con negrita, cursiva, subrayado, tachado, títulos, listas, tareas, citas, enlaces y deshacer/rehacer.
 - Tablas: insertar con dimensiones configurables, añadir y eliminar filas o columnas, alternar encabezados, combinar y dividir celdas, ajustar anchos y eliminar la tabla.
@@ -40,14 +41,14 @@ Las instrucciones de uso y la lista completa de atajos están en el [README](../
 - El contenedor web `notes` usa la red externa `proxy` y queda detrás de Caddy, sin publicar puertos en el host.
 - GitHub Actions ejecuta CI en cada push y pull request. Publicar una release construye la imagen en GHCR y despliega mediante SSH.
 - El despliegue verifica el SHA instalado y la respuesta HTTPS pública.
-- Las funciones incorporadas en v0.1.7 y v0.1.8 no requieren volver a importar las colecciones.
+- Las funciones incorporadas en v0.1.7, v0.1.8 y v0.1.9 no requieren volver a importar las colecciones.
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.8](https://github.com/johnlobo/notes/actions/runs/50406328196): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.8](https://github.com/johnlobo/notes/actions/runs/50406667532): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.9](https://github.com/johnlobo/notes/actions/runs/52196214675): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.9](https://github.com/johnlobo/notes/actions/runs/52196518942): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
-- Comprobación pública del 19 de diciembre de 2026: `/admin` responde HTTP 200.
+- Comprobación pública del 28 de diciembre de 2026: `/admin` responde HTTP 200.
 
 ## Comportamientos y límites conocidos
 
