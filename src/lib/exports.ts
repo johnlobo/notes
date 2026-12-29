@@ -22,11 +22,11 @@ export async function exportZip(pb:PocketBase,params:URLSearchParams,requestSign
  if(scope==='note')await pb.collection('notes').getOne(id,{fields:'id'});
  if(scope==='notebook')await pb.collection('notebooks').getOne(id,{fields:'id'});
  const filter=scope==='note'?pb.filter('id = {:id}',{id}):(scope==='notebook'?pb.filter('notebook = {:id}',{id})+' && ':'')+(includeTrash?'id != ""':'deleted = false');
- const rows=await pb.collection('notes').getFullList({filter,sort:'created,id',fields:'id,notebook,title,tags,favorite,deleted,created,updated,version,source_hash,source_created,source_updated'});
- const books=await pb.collection('notebooks').getFullList({fields:'id,name'}),noteIds=new Set(rows.map(n=>n.id));
+ const rows=await pb.collection('notes').getFullList({filter,sort:'created,id',fields:'id,notebook,title,tags,favorite,pinned,deleted,created,updated,version,source_hash,source_created,source_updated'});
+ const books=await pb.collection('notebooks').getFullList({fields:'id,name,position'}),noteIds=new Set(rows.map(n=>n.id));
  const attachments=(await pb.collection('attachments').getFullList({fields:'id,collectionId,collectionName,note,file,filename,mime,source_hash,created,updated'})).filter(a=>noteIds.has(a.note));
  const noteFiles=rows.map(row=>({...unpack(row),content:undefined,sourceHash:row.source_hash||null,sourceCreated:row.source_created||null,sourceUpdated:row.source_updated||null,storedCreated:row.created,storedUpdated:row.updated,path:`notas/${row.id}/index.html`,attachments:attachments.filter(a=>a.note===row.id).map(a=>a.id)}));
- const manifest={format:'notes-export',schemaVersion:1,exportedAt:new Date().toISOString(),scope,includeTrash,notebooks:books.filter(b=>rows.some(n=>n.notebook===b.id)).map(b=>({id:b.id,name:b.name})),notes:noteFiles,attachments:attachments.map(a=>({id:a.id,note:a.note,name:a.filename,mime:a.mime,sourceHash:a.source_hash||null,created:a.created,updated:a.updated,path:`notas/${a.note}/${attachmentPath(a.id,a.filename)}`}))};
+ const manifest={format:'notes-export',schemaVersion:1,exportedAt:new Date().toISOString(),scope,includeTrash,notebooks:books.filter(b=>rows.some(n=>n.notebook===b.id)).map(b=>({id:b.id,name:b.name,position:Number(b.position)||0})),notes:noteFiles,attachments:attachments.map(a=>({id:a.id,note:a.note,name:a.filename,mime:a.mime,sourceHash:a.source_hash||null,created:a.created,updated:a.updated,path:`notas/${a.note}/${attachmentPath(a.id,a.filename)}`}))};
  const zip=new ZipFile(),output=zip.outputStream as Readable,abort=new AbortController();let active:Readable|undefined;
  const cancel=()=>{abort.abort();active?.destroy();output.destroy();};
  requestSignal.addEventListener('abort',cancel,{once:true});output.on('close',()=>{abort.abort();active?.destroy();requestSignal.removeEventListener('abort',cancel);});

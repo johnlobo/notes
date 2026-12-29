@@ -30,6 +30,16 @@ Las imágenes y descargas pasan por la API autenticada de Notes. El servidor sol
 
 Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparece al escribir y vuelve al dejar el campo vacío. En la lista, las notas sin título conservan la etiqueta **Sin título**.
 
+## Libretas y notas fijadas
+
+El botón **Gestionar libretas**, junto a LIBRETAS en la barra lateral, permite renombrar, subir o bajar y eliminar libretas vacías. No se puede borrar una libreta que contiene notas, incluidas las de la papelera, ni la última libreta.
+
+**Seleccionar notas** en la cabecera de la lista activa las casillas. Selecciona hasta 100 notas y pulsa **Mover seleccionadas** para elegir una libreta de destino. Se conserva el contenido, los adjuntos, las etiquetas y la fijación. Las versiones se comprueban antes de mover; si una nota cambia durante la operación, se informa del resultado parcial y quedan seleccionadas las que no se pudieron mover.
+
+El botón **Fijar nota** de la nota abierta es independiente de Favorito. Las fijadas aparecen primero en todas las listas, ordenadas por última edición dentro de cada grupo. Puedes **Desfijar nota** para volver al orden habitual. El orden de libretas y la fijación se guardan por usuario en LoboBase y se incluyen en los metadatos de exportación.
+
+El despliegue añade únicamente `notebooks.position` y `notes.pinned`, con copia previa del esquema de esas dos colecciones y un administrador temporal que se elimina al terminar. No altera registros de notas existentes, permisos ni configuración OIDC. Para instalaciones manuales, importa el esquema actualizado con **Merge** activado antes de desplegar esta versión.
+
 ## Exportación
 
 **Exportar notas** en la barra superior permite descargar una libreta o todas las notas; **Exportar esta nota** está en las acciones de la nota abierta. Los cambios pendientes se guardan antes de descargar. Puedes incluir la papelera de forma opcional al exportar una libreta o todas las notas.

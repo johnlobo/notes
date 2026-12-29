@@ -18,8 +18,8 @@ La importación del JSON solo crea la estructura. Los ejemplos se cargan por sep
 
 | Colección | Campos principales | Uso |
 | --- | --- | --- |
-| `notebooks` | `owner`, `name`, `created`, `updated` | Libretas; nombre único por usuario. |
-| `notes` | `owner`, `notebook`, `title`, `content`, `text`, `tags`, `favorite`, `deleted`, `version`, `source_hash`, `source_created`, `source_updated`, `created`, `updated` | Notas con HTML, texto para búsqueda, etiquetas, papelera y datos de migración. |
+| `notebooks` | `owner`, `name`, `position`, `created`, `updated` | Libretas; nombre único por usuario. |
+| `notes` | `owner`, `notebook`, `title`, `content`, `text`, `tags`, `favorite`, `pinned`, `deleted`, `version`, `source_hash`, `source_created`, `source_updated`, `created`, `updated` | Notas con HTML, texto para búsqueda, etiquetas, papelera y datos de migración. |
 | `attachments` | `owner`, `note`, `file`, `filename`, `mime`, `source_hash`, `created`, `updated` | Un archivo protegido por registro; máximo 20 MiB por archivo. |
 
 - `tags` es JSON: la web enviará un array de cadenas, por ejemplo `["Ideas", "Personal"]`. No hace falta una colección de etiquetas para esta versión. El esquema limita el tamaño del JSON; la web debe validar su forma y límites de etiquetas.
@@ -110,3 +110,7 @@ La URL `notes-dev` es un ejemplo: primero crea esa app de pruebas en LoboBase o 
 Los usuarios ficticios se crean solo en PocketBase con contraseña aleatoria y verificados; el login por contraseña sigue deshabilitado. No se crean usuarios en Rauthy. Esos correos no pueden iniciar sesión salvo que exista una cuenta correspondiente en Rauthy; los registros sirven como muestras de aislamiento en el administrador. Para comprobar el acceso real desde la web usa dos cuentas de Rauthy autorizadas. El enlace por correo de un usuario precreado con la identidad real de Rauthy queda pendiente de probar, como señala la guía de LoboBase.
 
 No se ha ejecutado este script ni importado el esquema en producción.
+
+## Actualización de organización
+
+`notebooks.position` guarda el orden personal (entero no negativo); `notes.pinned` es un booleano independiente de favoritos. Las notas y libretas existentes reciben valores por defecto 0 y false. El despliegue aplica estos dos campos de forma aditiva, tras respaldar las dos colecciones, y conserva las reglas actuales y los ajustes de identidad. Las instalaciones manuales deben reimportar `pb/colecciones.json` con **Merge** activado.

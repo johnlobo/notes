@@ -4,6 +4,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { authenticate, SESSION_COOKIE } from '@/lib/pocketbase';
 import { publicBaseUrl } from '@/lib/config';
 import { exportZip } from '@/lib/exports';
+import { renameNotebook, deleteNotebook, reorderNotebooks, moveNotes } from '@/lib/notebooks';
 import { note, notebooks, createNote, updateNote, unpack, HttpError, assert, text } from '@/lib/store';
 import { previewImport, confirmImport } from '@/lib/imports';
 export const runtime='nodejs';
@@ -26,15 +27,21 @@ async function handle(request:Request){
    return finish(new NextResponse(stream,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="notes-${new Date().toISOString().slice(0,10)}.zip"`}}));
   }
   if(path[0]==='bootstrap'&&method==='GET')return json({notebooks:await notebooks(pb),user:owner});
-  if(path[0]==='notebooks'&&method==='POST'){
+  if(path[0]==='notebooks'&&path.length===1&&method==='POST'){
    const name=text((await body()).name,100);let existing:RecordModel|null=null;try{existing=await pb.collection('notebooks').getFirstListItem(pb.filter('name = {:name}',{name}));}catch(e){if(!(e instanceof ClientResponseError)||e.status!==404)throw e;}
-   const book:RecordModel=existing??await pb.collection('notebooks').create<RecordModel>({owner,name});return json({id:book.id,name:book.name},existing?200:201);
+   const book:RecordModel=existing??await pb.collection('notebooks').create<RecordModel>({owner,name,position:Math.max(-1,...(await notebooks(pb)).map(b=>b.position))+1});return json({id:book.id,name:book.name,position:Number(book.position)||0},existing?200:201);
   }
+  if(path[0]==='notebooks'&&path.length===2){
+   if(path[1]==='order'&&method==='PUT')return json(await reorderNotebooks(pb,await body()));
+   if(method==='PUT')return json(await renameNotebook(pb,path[1],await body()));
+   if(method==='DELETE')return json(await deleteNotebook(pb,path[1]));
+  }
+  if(path[0]==='notes'&&path[1]==='move'&&path.length===2&&method==='POST')return json(await moveNotes(pb,await body()));
   if(path[0]==='notes'){
    const id=path[1];
    if(!id&&method==='GET'){
     const q=(url.searchParams.get('q')||'').slice(0,200),deleted=url.searchParams.get('deleted')==='1';
-    const rows=await pb.collection('notes').getFullList({filter:pb.filter('deleted = {:deleted}'+(q?' && (title ~ {:q} || text ~ {:q})':''),{deleted,q}),sort:'-updated',fields:'id,notebook,title,tags,favorite,deleted,created,updated,version,source_created,text:excerpt(160)'});
+    const rows=await pb.collection('notes').getFullList({filter:pb.filter('deleted = {:deleted}'+(q?' && (title ~ {:q} || text ~ {:q})':''),{deleted,q}),sort:'-pinned,-updated,id',fields:'id,notebook,title,tags,favorite,pinned,deleted,created,updated,version,source_created,text:excerpt(160)'});
     return json(rows.map(r=>{const n=unpack(r);const {content,...summary}=n;void content;return {...summary,preview:r['text:excerpt(160)']||r.text||''};}));
    }
    if(!id&&method==='POST')return json(await createNote(pb,text((await body()).notebook)),201);

@@ -70,6 +70,14 @@ def main():
             # Mirror the existing users restrictions without introducing a real OAuth provider.
             expect(request('PATCH', '/api/collections/users', {'createRule': "@request.context = 'oauth2'", 'passwordAuth': {'enabled': False}}, admin), 200)
             users_before = expect(request('GET', '/api/collections/users', token=admin), 200)
+            legacy=json.loads(json.dumps(schema))
+            for collection in legacy:
+                collection['fields']=[field for field in collection['fields'] if field['name'] not in ['position','pinned']]
+            expect(request('PUT', '/api/collections/import', {'collections': legacy, 'deleteMissing': False}, admin), 204)
+            migration=Path(__file__).resolve().parents[1]/'deploy/organization-schema.mjs'
+            for _ in range(2):
+                migrated=subprocess.run(['node',str(migration)],input=json.dumps({'api':base+'/api','identity':'schema@example.test','password':password,'mode':'apply'}),text=True,capture_output=True)
+                assert migrated.returncode==0 and 'NOTES_ORGANIZATION_SCHEMA_OK' in migrated.stdout,migrated.stderr
             for _ in range(2):
                 expect(request('PUT', '/api/collections/import', {'collections': schema, 'deleteMissing': False}, admin), 204)
             users_after = expect(request('GET', '/api/collections/users', token=admin), 200)
@@ -323,6 +331,35 @@ def main():
                     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
                         assert api_note['id'] not in {n['id'] for n in json.loads(archive.read('metadata.json'))['notes']}
                     print('PASS: ZIP scopes, offline HTML and attachment bytes, metadata, trash selection and user isolation')
+                    # Notebook management and pinning are per-owner and preserve note contents and versions.
+                    _, extra_book, _=web_request('POST','/api/notebooks',{'name':'Organization fixture'},acookie)
+                    assert web_request('PUT','/api/notebooks/'+extra_book['id'],{'name':'Renamed fixture'},bcookie)[0]==404
+                    status, result, _=web_request('PUT','/api/notebooks/'+extra_book['id'],{'name':'Renamed fixture'},acookie)
+                    assert status==200 and any(b['name']=='Renamed fixture' for b in result['notebooks'])
+                    ids=[b['id'] for b in result['notebooks']][::-1]
+                    status, result, _=web_request('PUT','/api/notebooks/order',{'ids':ids},acookie)
+                    assert status==200 and [b['id'] for b in result['notebooks']]==ids
+                    assert web_request('PUT','/api/notebooks/order',{'ids':ids+[b['id']]},acookie)[0]==409
+                    assert web_request('DELETE','/api/notebooks/'+api_book['id'],cookie=acookie)[0]==409
+                    _, moving, _=web_request('POST','/api/notes',{'notebook':api_book['id']},acookie)
+                    moving.update(title='Pinned organization fixture',content='<p>Keep this body</p>',pinned=True)
+                    status, moving, _=web_request('PUT','/api/notes/'+moving['id'],moving,acookie)
+                    assert status==200 and moving['pinned']
+                    _, summaries, _=web_request('GET','/api/notes',cookie=acookie)
+                    assert summaries[0]['id']==moving['id']
+                    selection={'notebook':extra_book['id'],'notes':[{'id':moving['id'],'version':moving['version']}]}
+                    assert web_request('POST','/api/notes/move',selection,bcookie)[0]==404
+                    stale={**selection,'notes':[{'id':moving['id'],'version':moving['version']-1}]}
+                    assert web_request('POST','/api/notes/move',stale,acookie)[0]==409
+                    status, moved, _=web_request('POST','/api/notes/move',selection,acookie)
+                    assert status==200 and len(moved['moved'])==1 and not moved['failed']
+                    _, fresh, _=web_request('GET','/api/notes/'+moving['id'],cookie=acookie)
+                    assert fresh['notebook']==extra_book['id'] and fresh['content']=='<p>Keep this body</p>' and fresh['pinned'] and fresh['version']==moving['version']+1
+                    assert web_request('DELETE','/api/notebooks/'+extra_book['id'],cookie=acookie)[0]==409
+                    _, empty_book, _=web_request('POST','/api/notebooks',{'name':'Empty delete fixture'},acookie)
+                    assert web_request('DELETE','/api/notebooks/'+empty_book['id'],cookie=bcookie)[0]==404
+                    assert web_request('DELETE','/api/notebooks/'+empty_book['id'],cookie=acookie)[0]==200
+                    print('PASS: notebook rename/order/delete guards, pinned ordering and versioned bulk moves with ownership checks')
                     # Regression: a single large base64 text node used to exhaust the Node heap.
                     payload = base64.b64encode(b'A' * (20 * 1024 * 1024))
                     large_enex = b'<en-export><note><title>Large import fixture</title><created>20261229T120000Z</created><updated>20261229T120000Z</updated><content><![CDATA[<en-note>Large attachment</en-note>]]></content><resource><data encoding="base64">'+payload+b'</data><mime>application/octet-stream</mime></resource></note>'+b'<note><title>Small fixture</title><content><![CDATA[<en-note>Text</en-note>]]></content></note>'*144+b'</en-export>'

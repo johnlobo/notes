@@ -70,6 +70,9 @@ jobs:
             install_dir="$(mktemp -d)"
             trap 'rm -rf "$install_dir" "$DOCKER_CONFIG"' EXIT
             curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/install.sh" -o "$install_dir/install.sh"
+            curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/migrate-organization.py" -o "$install_dir/migrate-organization.py"
+            curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/organization-schema.mjs" -o "$install_dir/organization-schema.mjs"
+            python3 "$install_dir/migrate-organization.py"
             bash "$install_dir/install.sh" "$SOURCE_SHA"
       - name: Verify Notes installer actually ran
         env:
