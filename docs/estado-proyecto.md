@@ -4,7 +4,7 @@ Actualizado el **29 de diciembre de 2026**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.11 · Exportación e imágenes redimensionables](https://github.com/johnlobo/notes/releases/tag/v0.1.11)**, correspondiente al commit `4ceb53306cc5b6ec6ff39f0244079b9aa0a94a07`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.12 · Libretas y notas fijadas](https://github.com/johnlobo/notes/releases/tag/v0.1.12)**, correspondiente al commit `ca9155f3c5e4b116b86a0f9476edba915eb008d0`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -33,6 +33,8 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Corregido el agotamiento de memoria al leer adjuntos base64 grandes durante la vista previa ENEX. Duplicados consultados por lotes y mensajes específicos para errores HTTP del servidor.
 - Exportación de una nota, una libreta o todas las notas a ZIP con índice HTML, adjuntos locales y metadatos versionados; papelera opcional y guardado de cambios pendientes.
 - Imágenes redimensionables mediante tirador y control de ancho proporcional, con tamaño original, persistencia y deshacer/rehacer.
+- Gestión de libretas: renombrar, ordenar de forma persistente, eliminar las vacías y mover hasta 100 notas seleccionadas a otra libreta, con comprobación de versiones.
+- Notas fijadas al principio de las listas, independientes de favoritos y persistentes entre dispositivos.
 - Interfaz adaptable a móvil, logo y favicon.
 
 Las instrucciones de uso y la lista completa de atajos están en el [README](../README.md).
@@ -44,15 +46,16 @@ Las instrucciones de uso y la lista completa de atajos están en el [README](../
 - El contenedor web `notes` usa la red externa `proxy` y queda detrás de Caddy, sin publicar puertos en el host.
 - GitHub Actions ejecuta CI en cada push y pull request. Publicar una release construye la imagen en GHCR y despliega mediante SSH.
 - El despliegue verifica el SHA instalado y la respuesta HTTPS pública.
-- Las funciones incorporadas hasta v0.1.11 no requieren volver a importar las colecciones.
+- La v0.1.12 añade `notebooks.position` y `notes.pinned` automáticamente en el despliegue. Conserva los campos y reglas existentes, guarda una copia previa del esquema y elimina el administrador temporal al terminar. Las instalaciones manuales deben actualizar el esquema con **Merge** antes de desplegar.
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.11](https://github.com/johnlobo/notes/actions/runs/52482592801): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.11](https://github.com/johnlobo/notes/actions/runs/52483015561): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.12](https://github.com/johnlobo/notes/actions/runs/52486011615): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.12](https://github.com/johnlobo/notes/actions/runs/52486400863): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
 - Regresión ENEX: vista previa de un archivo sintético de unos 27 MB con 145 notas y un adjunto de 20 MiB, con heap de Node limitado a 256 MB; la aplicación continúa respondiendo.
 - Exportación validada con aislamiento entre usuarios, selección de papelera, verificación de bytes y metadatos del ZIP y apertura del HTML sin conexión con imágenes. Redimensionado probado con puntero, control de ancho, tamaño original, guardado, recarga y deshacer/rehacer.
+- Organización validada con migración idempotente, permisos entre usuarios, guardas de borrado, movimientos con versiones y pruebas de navegador de renombrado, orden, selección múltiple, fijación/desfijación y recarga. La actualización del esquema de producción finalizó correctamente antes del despliegue.
 - Comprobación pública del 29 de diciembre de 2026: `/admin` responde HTTP 200.
 
 ## Comportamientos y límites conocidos
