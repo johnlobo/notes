@@ -30,6 +30,16 @@ Las imágenes y descargas pasan por la API autenticada de Notes. El servidor sol
 
 Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparece al escribir y vuelve al dejar el campo vacío. En la lista, las notas sin título conservan la etiqueta **Sin título**.
 
+## Exportación
+
+**Exportar notas** en la barra superior permite descargar una libreta o todas las notas; **Exportar esta nota** está en las acciones de la nota abierta. Los cambios pendientes se guardan antes de descargar. Puedes incluir la papelera de forma opcional al exportar una libreta o todas las notas.
+
+El ZIP contiene `index.html`, un `metadata.json` versionado y una carpeta por nota con su HTML y sus adjuntos, incluidos los que ya no están insertados en el texto. Extrae el ZIP y abre `index.html`: las imágenes y enlaces a archivos funcionan sin iniciar sesión. Conserva títulos, libretas, etiquetas, favoritos, papelera, fechas, identificadores y dimensiones de las imágenes. Los adjuntos se transmiten de uno en uno para no cargar el archivo completo en la memoria del servidor. Si una nota cambia durante la descarga o falla un adjunto, la descarga se interrumpe; vuelve a exportar. Esta versión no incorpora restauración desde ZIP.
+
+## Tamaño de imágenes
+
+Selecciona una imagen y arrastra el tirador de su esquina inferior derecha, o usa **Ancho** en la barra de imagen. Se mantienen las proporciones. **Original** elimina las dimensiones personalizadas. Los tamaños se guardan con la nota, se pueden deshacer y se conservan en la exportación HTML; el archivo original no se modifica.
+
 ## Formato y tablas
 
 El botón **Tachado** aplica o quita el formato al texto seleccionado (también Ctrl/Cmd+Mayús+S). **Insertar tabla** permite elegir entre 1 y 20 filas y columnas y añadir una primera fila de encabezado. Al situar el cursor dentro de una tabla aparecen los controles para añadir o eliminar filas y columnas, alternar el encabezado, combinar celdas seleccionadas, dividirlas y eliminar la tabla. Puedes arrastrar los bordes de las columnas para ajustar su ancho. Los cambios se guardan automáticamente y se pueden deshacer.

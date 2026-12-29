@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { authenticate, SESSION_COOKIE } from '@/lib/pocketbase';
 import { publicBaseUrl } from '@/lib/config';
+import { exportZip } from '@/lib/exports';
 import { note, notebooks, createNote, updateNote, unpack, HttpError, assert, text } from '@/lib/store';
 import { previewImport, confirmImport } from '@/lib/imports';
 export const runtime='nodejs';
@@ -20,6 +21,10 @@ async function handle(request:Request){
   const finish=(response:NextResponse)=>{response.headers.set('Cache-Control','private, no-store');response.headers.set('X-Content-Type-Options','nosniff');response.cookies.set(SESSION_COOKIE,pb.authStore.token,{httpOnly:true,secure:publicBaseUrl().startsWith('https:'),sameSite:'lax',path:'/',maxAge:7*86400});return response;};
   const json=(value:unknown,status=200)=>finish(NextResponse.json(value,{status}));
   const body=async()=>{try{const data=JSON.parse((await boundedBody(request,3*1024*1024)).toString());assert(data&&typeof data==='object'&&!Array.isArray(data),'JSON no válido');return data as Record<string,unknown>;}catch(e){if(e instanceof HttpError)throw e;throw new HttpError(400,'JSON no válido');}};
+  if(path[0]==='exports'&&path.length===1&&method==='GET'){
+   const stream=await exportZip(pb,url.searchParams,request.signal);
+   return finish(new NextResponse(stream,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="notes-${new Date().toISOString().slice(0,10)}.zip"`}}));
+  }
   if(path[0]==='bootstrap'&&method==='GET')return json({notebooks:await notebooks(pb),user:owner});
   if(path[0]==='notebooks'&&method==='POST'){
    const name=text((await body()).name,100);let existing:RecordModel|null=null;try{existing=await pb.collection('notebooks').getFirstListItem(pb.filter('name = {:name}',{name}));}catch(e){if(!(e instanceof ClientResponseError)||e.status!==404)throw e;}

@@ -4,6 +4,8 @@ Usage: python3 scripts/check-pocketbase-schema.py --pocketbase /path/to/pocketba
 No access to the production API or credentials is required.
 """
 import argparse
+import io
+import zipfile
 import base64
 import hashlib
 import http.server
@@ -286,6 +288,41 @@ def main():
                     assert preview['notes'][0]['duplicate']
                     _, report, _ = web_request('POST', '/api/imports/'+preview['id'], {'notebook': api_book['id']}, acookie)
                     assert report['imported'] == 0 and report['skipped'] == 1
+                    # Authenticated offline ZIP exports preserve bytes and exclude foreign users/trash by default.
+                    assert web_request('GET', '/api/exports?scope=all')[0] == 401
+                    assert web_request('GET', '/api/exports?scope=note&id='+api_note['id'], cookie=bcookie)[0] == 404
+                    assert web_request('GET', '/api/exports?scope=notebook&id='+api_book['id'], cookie=bcookie)[0] == 404
+                    assert web_request('GET', '/api/exports?scope=bad', cookie=acookie)[0] == 400
+                    status, exported, _ = web_request('GET', '/api/exports?scope=notebook&id='+api_book['id'], cookie=acookie)
+                    assert status == 200
+                    with zipfile.ZipFile(io.BytesIO(exported)) as archive:
+                        metadata=json.loads(archive.read('metadata.json'))
+                        assert metadata['format']=='notes-export' and metadata['schemaVersion']==1
+                        assert {n['title'] for n in metadata['notes']}=={'Desde la web','Migrada'}
+                        assert len(metadata['attachments'])==1
+                        resource=metadata['attachments'][0]
+                        assert archive.read(resource['path'])==b'hello'
+                        migrated=next(n for n in metadata['notes'] if n['title']=='Migrada')
+                        html=archive.read(migrated['path']).decode()
+                        assert 'adjuntos/' in html and '/api/attachments/' not in html
+                        assert 'index.html' in archive.namelist() and 'token=' not in html
+                    _, trashed, _ = web_request('POST', '/api/notes', {'notebook':api_book['id']}, acookie)
+                    trashed.update(title='Export trash fixture', deleted=True)
+                    assert web_request('PUT', '/api/notes/'+trashed['id'], trashed, acookie)[0]==200
+                    for suffix,expected in [('',2),('&trash=1',3)]:
+                        status, payload, _ = web_request('GET', '/api/exports?scope=notebook&id='+api_book['id']+suffix, cookie=acookie)
+                        assert status==200
+                        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                            assert len(json.loads(archive.read('metadata.json'))['notes'])==expected
+                    status, payload, _ = web_request('GET', '/api/exports?scope=note&id='+api_note['id'], cookie=acookie)
+                    assert status==200
+                    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                        assert [n['id'] for n in json.loads(archive.read('metadata.json'))['notes']]==[api_note['id']]
+                    status, payload, _ = web_request('GET', '/api/exports?scope=all', cookie=bcookie)
+                    assert status==200
+                    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                        assert api_note['id'] not in {n['id'] for n in json.loads(archive.read('metadata.json'))['notes']}
+                    print('PASS: ZIP scopes, offline HTML and attachment bytes, metadata, trash selection and user isolation')
                     # Regression: a single large base64 text node used to exhaust the Node heap.
                     payload = base64.b64encode(b'A' * (20 * 1024 * 1024))
                     large_enex = b'<en-export><note><title>Large import fixture</title><created>20261229T120000Z</created><updated>20261229T120000Z</updated><content><![CDATA[<en-note>Large attachment</en-note>]]></content><resource><data encoding="base64">'+payload+b'</data><mime>application/octet-stream</mime></resource></note>'+b'<note><title>Small fixture</title><content><![CDATA[<en-note>Text</en-note>]]></content></note>'*144+b'</en-export>'
@@ -295,14 +332,28 @@ def main():
                     del payload, large_enex, large_preview
                     print('PASS: ~27 MB ENEX with 145 notes and a 20 MiB attachment previews without restarting the web process')
                     # Browser checks reuse only local test tokens and a local PocketBase endpoint.
-                    browser_env = {**web_env, 'CN_TEST_ORIGIN': origin, 'CN_TEST_COOKIE': acookie, 'CN_TEST_NOTE': api_note['id']}
+                    browser_env = {**web_env, 'CN_TEST_ORIGIN': origin, 'CN_TEST_COOKIE': acookie, 'CN_TEST_NOTE': api_note['id'], 'CN_TEST_EXPORT_PATH': str(Path(folder)/'browser-export.zip')}
                     checked = subprocess.run(['node', str(project/'scripts/check-browser.mjs')], env=browser_env, capture_output=True, text=True)
                     assert checked.returncode == 0, checked.stdout+'\n'+checked.stderr+f' (local token exchanges: {len(token_requests)})'
                     print(checked.stdout.strip())
+                    with zipfile.ZipFile(Path(folder)/'browser-export.zip') as archive:
+                        metadata=json.loads(archive.read('metadata.json')); assert len(metadata['notes'])==1
+                        exported_note=metadata['notes'][0]; assert exported_note['title']=='Edición desde el navegador exportada'
+                        assert 'width="240"' in archive.read(exported_note['path']).decode()
+                        assert len(metadata['attachments'])>=3 and archive.testzip() is None
+                        offline_dir=Path(folder)/'offline'; archive.extractall(offline_dir)
+                    offline_env={**os.environ,'CN_TEST_OFFLINE_NOTE':str(offline_dir/exported_note['path'])}
+                    offline=subprocess.run(['node',str(project/'scripts/check-export-offline.mjs')],env=offline_env,capture_output=True,text=True)
+                    assert offline.returncode==0,offline.stdout+'\n'+offline.stderr
+                    print(offline.stdout.strip())
                     assert token_requests and all('code_verifier' in t for t in token_requests), 'OAuth PKCE was not exercised'
                     status, _, cleared = web_request('DELETE', '/api/session', cookie=acookie)
                     assert status == 200 and cleared == 'notes_pb='
                     print('PASS: web sessions, CSRF, note save/search/conflicts, private files and ENEX deduplication')
+                except Exception:
+                    web_log.seek(0)
+                    print(web_log.read().decode(), flush=True)
+                    raise
                 finally:
                     web.terminate()
                     web.wait(timeout=10)

@@ -131,6 +131,24 @@ import assert from 'node:assert/strict';
   await page.waitForFunction(()=>document.querySelectorAll('.note-content img').length===3);
   console.log('PASS: image click selection, keyboard and toolbar copy/cut/paste/delete, undo, persistence and cross-note private copies');
   console.log('PASS: native image paste at cursor, private storage, multiple images, normal text, upload failure and persistence');
+  // Resize images with a pointer and a range control; undo and reload must preserve dimensions.
+  await page.locator('.note-content img').first().click();
+  const resizeHandle=page.getByRole('button',{name:'Redimensionar imagen',exact:true});
+  const handleBox=await resizeHandle.first().boundingBox();await page.mouse.move(handleBox.x+handleBox.width/2,handleBox.y+handleBox.height/2);await page.mouse.down();await page.mouse.move(handleBox.x+handleBox.width/2+96,handleBox.y+handleBox.height/2+96,{steps:10});await page.mouse.up();
+  await page.waitForFunction(()=>Number(document.querySelector('.note-content img').getAttribute('width'))>=90);
+  await page.getByLabel('Ancho de imagen',{exact:true}).evaluate(input=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'240');input.dispatchEvent(new Event('input',{bubbles:true}));});assert.equal(await page.locator('.note-content img').first().getAttribute('width'),'240');assert.equal(await page.locator('.note-content img').first().getAttribute('height'),'240');
+  await page.getByRole('button',{name:'Deshacer',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.note-content img').getAttribute('width')!=='240');await page.getByRole('button',{name:'Rehacer',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();await page.waitForFunction(()=>document.querySelector('.note-content img')?.getAttribute('width')==='240');
+  await page.locator('.note-content img').first().click();await page.getByRole('button',{name:'Restaurar tamaño original',exact:true}).click();assert.equal(await page.locator('.note-content img').first().getAttribute('width'),null);
+  await page.getByLabel('Ancho de imagen',{exact:true}).evaluate(input=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'240');input.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  // Export flushes pending edits and produces a real downloadable archive.
+  await page.getByLabel('Título de la nota').fill('Edición desde el navegador exportada');
+  await page.getByRole('button',{name:'Exportar esta nota',exact:true}).click();
+  const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Descargar ZIP',exact:true}).click();const download=await downloadEvent;assert(download.suggestedFilename().endsWith('.zip'));assert.equal(await download.failure(),null);if(process.env.CN_TEST_EXPORT_PATH)await download.saveAs(process.env.CN_TEST_EXPORT_PATH);
+  await page.getByRole('dialog',{name:'Exportar notas',exact:true}).waitFor({state:'hidden'});await page.getByLabel('Título de la nota').fill('Edición desde el navegador');
+  await page.getByRole('button',{name:'Exportar notas',exact:true}).click();await page.getByLabel('Qué exportar',{exact:true}).selectOption('all');await page.getByLabel('Incluir notas de la papelera').check();await page.getByRole('button',{name:'Cerrar exportación',exact:true}).click();
+  console.log('PASS: pointer image resize, proportional width control, original size, undo/redo, persistence and ZIP download');
   // Rich text and structural table operations must survive autosave and reload.
   await endOfNote();await page.keyboard.press('Enter');await page.keyboard.type('Texto tachado');
   await page.locator('.note-content').evaluate(element=>{const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const start=node.textContent.indexOf('Texto tachado');if(start>=0){const range=document.createRange();range.setStart(node,start);range.setEnd(node,start+13);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));break;}}});
@@ -151,7 +169,7 @@ import assert from 'node:assert/strict';
   const cells=table.locator('tr').last().locator('td');await cells.nth(1).click();await cells.nth(2).click({modifiers:['Shift']});
   await page.getByRole('button',{name:'Combinar celdas',exact:true}).click();await table.locator('[colspan="2"]').waitFor();
   await page.getByRole('button',{name:'Dividir celda',exact:true}).click();assert.equal(await table.locator('[colspan="2"]').count(),0);
-  const edge=await table.locator('th').first().boundingBox();await page.mouse.move(edge.x+edge.width-1,edge.y+edge.height/2);await page.mouse.down();await page.mouse.move(edge.x+edge.width+39,edge.y+edge.height/2,{steps:10});await page.mouse.up();
+  await table.locator('th').first().scrollIntoViewIfNeeded();const edge=await table.locator('th').first().boundingBox();await page.mouse.move(edge.x+edge.width-1,edge.y+edge.height/2);await page.mouse.down();await page.mouse.move(edge.x+edge.width+39,edge.y+edge.height/2,{steps:10});await page.mouse.up();
   await table.locator('th[colwidth]').first().waitFor();
   await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
   await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
