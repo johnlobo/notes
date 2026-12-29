@@ -4,7 +4,7 @@ Actualizado el **29 de diciembre de 2026**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.10 · Importación ENEX con adjuntos grandes](https://github.com/johnlobo/notes/releases/tag/v0.1.10)**, correspondiente al commit `f7a2e48e688b90b984ea5b00719361ebd5af3152`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.11 · Exportación e imágenes redimensionables](https://github.com/johnlobo/notes/releases/tag/v0.1.11)**, correspondiente al commit `4ceb53306cc5b6ec6ff39f0244079b9aa0a94a07`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -31,6 +31,8 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Atajos Alt con nombres en inglés en los tooltips: Bold Alt+B, Italic Alt+I, Underline Alt+U, Strikethrough Alt+S, además de títulos, listas, citas, enlaces, tablas y deshacer/rehacer.
 - Importación ENEX de Evernote con vista previa, conservación de fechas y etiquetas, adjuntos privados y detección de duplicados.
 - Corregido el agotamiento de memoria al leer adjuntos base64 grandes durante la vista previa ENEX. Duplicados consultados por lotes y mensajes específicos para errores HTTP del servidor.
+- Exportación de una nota, una libreta o todas las notas a ZIP con índice HTML, adjuntos locales y metadatos versionados; papelera opcional y guardado de cambios pendientes.
+- Imágenes redimensionables mediante tirador y control de ancho proporcional, con tamaño original, persistencia y deshacer/rehacer.
 - Interfaz adaptable a móvil, logo y favicon.
 
 Las instrucciones de uso y la lista completa de atajos están en el [README](../README.md).
@@ -42,19 +44,21 @@ Las instrucciones de uso y la lista completa de atajos están en el [README](../
 - El contenedor web `notes` usa la red externa `proxy` y queda detrás de Caddy, sin publicar puertos en el host.
 - GitHub Actions ejecuta CI en cada push y pull request. Publicar una release construye la imagen en GHCR y despliega mediante SSH.
 - El despliegue verifica el SHA instalado y la respuesta HTTPS pública.
-- Las funciones incorporadas hasta v0.1.10 no requieren volver a importar las colecciones.
+- Las funciones incorporadas hasta v0.1.11 no requieren volver a importar las colecciones.
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.10](https://github.com/johnlobo/notes/actions/runs/52409715581): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.10](https://github.com/johnlobo/notes/actions/runs/52410021600): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.11](https://github.com/johnlobo/notes/actions/runs/52482592801): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.11](https://github.com/johnlobo/notes/actions/runs/52483015561): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
 - Regresión ENEX: vista previa de un archivo sintético de unos 27 MB con 145 notas y un adjunto de 20 MiB, con heap de Node limitado a 256 MB; la aplicación continúa respondiendo.
+- Exportación validada con aislamiento entre usuarios, selección de papelera, verificación de bytes y metadatos del ZIP y apertura del HTML sin conexión con imágenes. Redimensionado probado con puntero, control de ancho, tamaño original, guardado, recarga y deshacer/rehacer.
 - Comprobación pública del 29 de diciembre de 2026: `/admin` responde HTTP 200.
 
 ## Comportamientos y límites conocidos
 
 - Quitar una imagen o un enlace del texto conserva el archivo en Adjuntos para permitir deshacer. El borrado definitivo es una operación separada, irreversible y reinicia el historial de deshacer de esa nota.
+- La exportación ZIP permite consultar las notas fuera de Notes; todavía no hay restauración de estos ZIP desde la aplicación.
 - Los atajos Alt actúan con el foco en el contenido de la nota; los botones muestran la combinación correspondiente.
 - Los archivos están limitados a 20 MiB por adjunto. La importación admite hasta 50 MiB y 2000 notas por archivo ENEX.
 - El importador avisa sobre contenido cifrado, imágenes remotas y enlaces internos de Evernote que requieren revisión manual.

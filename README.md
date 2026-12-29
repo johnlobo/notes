@@ -4,7 +4,7 @@ Aplicación privada de notas con libretas, etiquetas, favoritos, papelera, edito
 
 ## Estado del proyecto
 
-En producción con **[v0.1.10](https://github.com/johnlobo/notes/releases/tag/v0.1.10)**. Consulta el [estado actualizado del proyecto](docs/estado-proyecto.md) para ver las funcionalidades completadas, arquitectura, verificaciones y pendientes. Aplicación: https://notes.dp360.eu/admin.
+En producción con **[v0.1.11](https://github.com/johnlobo/notes/releases/tag/v0.1.11)**. Consulta el [estado actualizado del proyecto](docs/estado-proyecto.md) para ver las funcionalidades completadas, arquitectura, verificaciones y pendientes. Aplicación: https://notes.dp360.eu/admin.
 
 ## Desarrollo
 
