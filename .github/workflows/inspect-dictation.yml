@@ -1,0 +1,29 @@
+name: Inspect TinyASR availability
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -eu
+            python3 - <<'PY'
+            import json,subprocess
+            names=subprocess.check_output(['docker','ps','-a','--format','{{.Names}}']).decode().splitlines()
+            for name in names:
+                if 'tinyasr' in name.lower():
+                    info=json.loads(subprocess.check_output(['docker','inspect',name]))[0]
+                    print(json.dumps({'name':name,'running':info['State']['Running'],'image':info['Config']['Image'],'networks':list(info['NetworkSettings']['Networks']),'mounts':[m['Destination'] for m in info['Mounts']]}))
+            PY
+            docker exec notes node --input-type=module -e '
+            for(const path of ["/health","/v1/models","/openapi.json"]){try{const r=await fetch("http://tinyasr:8080"+path,{signal:AbortSignal.timeout(4000)});const d=await r.json().catch(()=>({}));console.log(JSON.stringify({path,status:r.status,...(path==="/openapi.json"?{paths:Object.keys(d.paths||{}),schemas:d.components?.schemas}:d)}));}catch{console.log(JSON.stringify({path,reachable:false}));}}
+            '
