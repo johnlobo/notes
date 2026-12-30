@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 (async()=>{
  const origin=process.env.CN_TEST_ORIGIN;
  if(!origin||new URL(origin).hostname!=='127.0.0.1')throw new Error('Loopback test origin required');
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  try{
   const anon=await browser.newPage();await anon.goto(origin+'/admin');await anon.getByRole('link',{name:'Entrar con LoboBase'}).waitFor();
   const popupEvents=[];anon.on('popup',()=>popupEvents.push(true));
@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
   assert.equal(popupEvents.length,0,'Login must stay in the same tab');
   assert.equal((await anon.request.get(origin+'/api/session')).status(),200);
   await anon.close();
-  const context=await browser.newContext({viewport:{width:1440,height:1000}});
+  const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['microphone']});
   const [name,value]=process.env.CN_TEST_COOKIE.split('=');
   await context.addCookies([{name,value,url:origin,httpOnly:true,sameSite:'Lax'}]);
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -27,6 +27,21 @@ import assert from 'node:assert/strict';
   await page.screenshot({path:'/tmp/notes-desktop.png',fullPage:true});
   await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();
   await page.getByLabel('Contenido de la nota').waitFor();assert((await page.getByLabel('Contenido de la nota').innerText()).includes('Una idea guardada'));
+  // Native mic capture uses a fake device; a local speech fixture tests failures and review before inserting.
+  const voiceContent=page.getByLabel('Contenido de la nota'),voiceBefore=await voiceContent.innerHTML();
+  await voiceContent.evaluate(element=>{element.focus();const range=document.createRange();range.setStart(element.querySelector('p').firstChild,8);range.collapse(true);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.dispatchEvent(new Event('selectionchange'));});
+  await page.getByRole('button',{name:'Dictar nota',exact:true}).click();await page.getByRole('dialog',{name:'Dictar en esta nota'}).waitFor();
+  await page.evaluate(()=>Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))}));
+  await page.getByRole('button',{name:'Iniciar grabación',exact:true}).click();await page.locator('.dictation-modal [role=alert]').filter({hasText:'No se ha permitido el micrófono'}).waitFor();await page.evaluate(()=>delete navigator.mediaDevices.getUserMedia);
+  await page.route('**/api/notes/*/dictation',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Servicio de voz no disponible (prueba)'})}));
+  await page.getByRole('button',{name:'Iniciar grabación',exact:true}).click();await page.locator('.dictation-status').filter({hasText:'Grabando'}).waitFor();await page.waitForTimeout(1100);await page.getByRole('button',{name:'Terminar y transcribir',exact:true}).click();await page.locator('.dictation-modal [role=alert]').filter({hasText:'Servicio de voz no disponible'}).waitFor();assert.equal(await voiceContent.innerHTML(),voiceBefore);
+  await page.unroute('**/api/notes/*/dictation');await page.getByRole('button',{name:'Reintentar transcripción',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[aria-label="Texto del dictado"]')?.value?.includes('Dictado de prueba'));
+  assert.equal(await voiceContent.innerHTML(),voiceBefore);await page.getByLabel('Texto del dictado',{exact:true}).fill('Texto revisado del dictado <b>literal</b>.');await page.getByRole('button',{name:'Insertar en la nota',exact:true}).click();await page.getByRole('dialog',{name:'Dictar en esta nota'}).waitFor({state:'hidden'});
+  assert((await voiceContent.innerText()).includes('Una ideaTexto revisado del dictado <b>literal</b>. guardada'));assert.equal(await page.locator('.note-content b').count(),0);
+  await page.getByRole('button',{name:'Deshacer',exact:true}).click();assert.equal(await voiceContent.innerHTML(),voiceBefore);await page.getByRole('button',{name:'Rehacer',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.save-status')?.textContent?.trim()==='Guardado');
+  await page.reload();await page.locator('.note-card').filter({hasText:'Edición desde el navegador'}).click();await page.waitForFunction(()=>document.querySelector('.note-content')?.textContent.includes('Texto revisado del dictado <b>literal</b>.'));
+  await page.getByRole('button',{name:'Dictar nota',exact:true}).click();await page.getByRole('button',{name:'Iniciar grabación',exact:true}).click();await page.locator('.dictation-status').filter({hasText:'Grabando'}).waitFor();await page.waitForTimeout(1100);await page.getByRole('button',{name:'Terminar y transcribir',exact:true}).click();await page.getByLabel('Texto del dictado',{exact:true}).waitFor();page.once('dialog',dialog=>dialog.dismiss());await page.getByRole('button',{name:'Descartar dictado',exact:true}).click();await page.getByRole('dialog',{name:'Dictar en esta nota'}).waitFor();page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Descartar dictado',exact:true}).click();await page.getByRole('dialog',{name:'Dictar en esta nota'}).waitFor({state:'hidden'});
+  console.log('PASS: microphone denial, real fake-device PCM capture, voice failure/retry, review, cursor insertion, literal text, undo/redo, persistence and discard');
   // Native Ctrl+V uploads the clipboard image at the cursor and survives reload.
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   const content=page.getByLabel('Contenido de la nota');

@@ -30,6 +30,14 @@ Las imágenes y descargas pasan por la API autenticada de Notes. El servidor sol
 
 Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparece al escribir y vuelve al dejar el campo vacío. En la lista, las notas sin título conservan la etiqueta **Sin título**.
 
+## Dictado de notas
+
+En la barra de formato, **Dictar nota** abre la grabación en español. Pulsa **Iniciar grabación**, permite el micrófono y termina con **Terminar y transcribir**; se detiene automáticamente al minuto. Revisa y corrige el resultado y pulsa **Insertar en la nota**. Se añade en la posición original del cursor sin sustituir el texto seleccionado, se puede deshacer de una vez y usa el guardado habitual. El editor queda bloqueado mientras el diálogo está abierto para conservar esa posición.
+
+La voz se captura mediante AudioWorklet, se remuestrea con Web Audio a PCM mono de 16 kHz y se envía al servidor de Notes. La API exige sesión, propiedad de la nota y origen válido, limita el audio a 60 segundos y permite una transcripción simultánea de Notes. `TINYASR_URL` es una variable solo de servidor (`http://tinyasr:8080` en la red Docker `proxy`). No se usan servicios de voz externos ni se crean registros de audio o adjuntos. TinyASR elimina sus archivos temporales al finalizar la petición.
+
+Si falla la transcripción, **Reintentar transcripción** reutiliza la grabación que permanece en memoria en esa ventana. **Descartar** o cerrar el diálogo libera el audio; recargar la página lo pierde. Los permisos del micrófono y HTTPS son necesarios. No requiere cambios en las colecciones. El límite de un minuto se comprueba por número de muestras, además del contador de la interfaz. El servidor aplica un tiempo máximo de 45 segundos a TinyASR y distingue audio vacío, formato no válido y servicio ocupado.
+
 ## Libretas y notas fijadas
 
 El botón **Gestionar libretas**, junto a LIBRETAS en la barra lateral, permite renombrar, subir o bajar y eliminar libretas vacías. No se puede borrar una libreta que contiene notas, incluidas las de la papelera, ni la última libreta.

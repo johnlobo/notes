@@ -6,6 +6,7 @@ services:
     environment:
       PUBLIC_BASE_URL: https://notes.dp360.eu
       POCKETBASE_URL: https://notes.apps.vps1.digitalpartners.es
+      TINYASR_URL: http://tinyasr:8080
       TZ: Europe/Madrid
     networks: [proxy]
     mem_limit: 512m

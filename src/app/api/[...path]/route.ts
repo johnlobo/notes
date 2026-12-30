@@ -3,15 +3,16 @@ import { NextResponse } from 'next/server';
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { authenticate, SESSION_COOKIE } from '@/lib/pocketbase';
 import { publicBaseUrl } from '@/lib/config';
+import { MAX_DICTATION_BYTES, transcribeDictation } from '@/lib/dictation';
 import { exportZip } from '@/lib/exports';
 import { renameNotebook, deleteNotebook, reorderNotebooks, moveNotes } from '@/lib/notebooks';
 import { note, notebooks, createNote, updateNote, unpack, HttpError, assert, text } from '@/lib/store';
 import { previewImport, confirmImport } from '@/lib/imports';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-async function boundedBody(request:Request,max:number):Promise<Buffer>{
+async function boundedBody(request:Request,max:number,tooLarge?:string):Promise<Buffer>{
  const chunks:Uint8Array[]=[];let size=0;const reader=request.body?.getReader();assert(reader,'Cuerpo obligatorio');
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max){await reader.cancel();throw new HttpError(413,`Archivo demasiado grande (máximo ${Math.floor(max/1024/1024)} MB)`);}chunks.push(value);}return Buffer.concat(chunks);
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max){await reader.cancel();throw new HttpError(413,tooLarge||`Archivo demasiado grande (máximo ${Math.floor(max/1024/1024)} MB)`);}chunks.push(value);}return Buffer.concat(chunks);
 }
 function attachment(row:RecordModel,size?:number){return {id:row.id,name:row.filename,mime:row.mime||'application/octet-stream',size};}
 async function handle(request:Request){
@@ -35,6 +36,12 @@ async function handle(request:Request){
    if(path[1]==='order'&&method==='PUT')return json(await reorderNotebooks(pb,await body()));
    if(method==='PUT')return json(await renameNotebook(pb,path[1],await body()));
    if(method==='DELETE')return json(await deleteNotebook(pb,path[1]));
+  }
+  if(path[0]==='notes'&&path[1]&&path[2]==='dictation'&&path.length===3&&method==='POST'){
+   assert(!(await note(pb,path[1])).deleted,'Restaura la nota antes de dictar.');
+   assert((request.headers.get('content-type')||'').split(';')[0]==='audio/wav','Se requiere una grabación WAV.');
+   const audio=await boundedBody(request,MAX_DICTATION_BYTES,'Máximo 60 segundos por dictado.');
+   return json(await transcribeDictation(owner,audio,request.signal));
   }
   if(path[0]==='notes'&&path[1]==='move'&&path.length===2&&method==='POST')return json(await moveNotes(pb,await body()));
   if(path[0]==='notes'){

@@ -6,6 +6,7 @@ No access to the production API or credentials is required.
 import argparse
 import io
 import zipfile
+import wave
 import base64
 import hashlib
 import http.server
@@ -32,12 +33,13 @@ def main():
     schema = json.loads((Path(__file__).resolve().parents[1] / 'pb/colecciones.json').read_text())
     with tempfile.TemporaryDirectory(prefix='notes-pb-check-') as folder:
         password = secrets.token_urlsafe(32)
-        subprocess.run([binary, 'superuser', 'upsert', 'schema@example.test', password, '--dir='+folder], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([binary, 'superuser', 'upsert', 'schema@example.test', password, '--dir='+folder,'--migrationsDir='+str(Path(folder)/'migrations')], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
         base = f'http://127.0.0.1:{port}'
-        process = subprocess.Popen([binary, 'serve', '--http='+f'127.0.0.1:{port}', '--dir='+folder], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        process_log=tempfile.TemporaryFile()
+        process = subprocess.Popen([binary, 'serve', '--http='+f'127.0.0.1:{port}', '--dir='+folder,'--migrationsDir='+str(Path(folder)/'migrations'),'--automigrate=false'], stdout=process_log, stderr=process_log)
         def request(method, path, body=None, token=None, headers=None, raw=None):
             h = {'Content-Type': 'application/json', **(headers or {})}
             if token:
@@ -59,13 +61,17 @@ def main():
         def get(collection, id, token=None):
             return request('GET', f'/api/collections/{collection}/records/{id}', token=token)
         try:
-            for _ in range(100):
+            for _ in range(300):
                 try:
                     if request('GET', '/api/health')[0] == 200:
                         break
                 except OSError:
                     pass
+                if process.poll() is not None:
+                    process_log.seek(0);raise AssertionError('\n'.join(process_log.read().decode().splitlines()[-4:]))
                 time.sleep(.05)
+            else:
+                process_log.seek(0);raise AssertionError('Local PocketBase did not become ready: '+'\n'.join(process_log.read().decode().splitlines()[-4:]))
             admin = expect(request('POST', '/api/collections/_superusers/auth-with-password', {'identity': 'schema@example.test', 'password': password}), 200)['token']
             # Mirror the existing users restrictions without introducing a real OAuth provider.
             expect(request('PATCH', '/api/collections/users', {'createRule': "@request.context = 'oauth2'", 'passwordAuth': {'enabled': False}}, admin), 200)
@@ -218,8 +224,21 @@ def main():
                 identity_thread.start()
                 identity_url = f'http://127.0.0.1:{identity.server_port}'
                 expect(request('PATCH', '/api/collections/users', {'oauth2': {'enabled': True, 'providers': [{'name': 'oidc', 'displayName': 'Local test identity', 'clientId': 'local-client', 'clientSecret': 'local-client-secret', 'pkce': True, 'authURL': identity_url+'/authorize', 'tokenURL': identity_url+'/token', 'userInfoURL': identity_url+'/userinfo'}]}}, admin), 200)
+                asr_state={'mode':'ok','requests':0,'spanish':False}
+                class SpeechService(http.server.BaseHTTPRequestHandler):
+                    def log_message(self,*_): pass
+                    def do_POST(self):
+                        payload=self.rfile.read(int(self.headers['Content-Length']))
+                        asr_state['requests']+=1
+                        asr_state['spanish']=b'name="language"\r\n\r\nes' in payload
+                        assert self.path=='/v1/audio/transcriptions' and b'RIFF' in payload and asr_state['spanish']
+                        self.send_response(503 if asr_state['mode']=='fail' else 200)
+                        self.send_header('Content-Type','application/json');self.end_headers()
+                        self.wfile.write(json.dumps({'text':'' if asr_state['mode']=='empty' else 'Dictado de prueba. <b>Texto literal</b>.'}).encode())
+                speech=http.server.ThreadingHTTPServer(('127.0.0.1',0),SpeechService)
+                threading.Thread(target=speech.serve_forever,daemon=True).start()
                 project = Path(__file__).resolve().parents[1]
-                web_env = {**os.environ, 'POCKETBASE_URL': base, 'PUBLIC_BASE_URL': origin}
+                web_env = {**os.environ, 'POCKETBASE_URL': base, 'PUBLIC_BASE_URL': origin, 'TINYASR_URL': f'http://127.0.0.1:{speech.server_port}'}
                 web_log = tempfile.TemporaryFile()
                 web = subprocess.Popen(['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', str(web_port)], cwd=project, env=web_env, stdout=web_log, stderr=web_log)
                 def web_request(method, path, body=None, cookie=None, headers=None, raw=None):
@@ -296,6 +315,26 @@ def main():
                     assert preview['notes'][0]['duplicate']
                     _, report, _ = web_request('POST', '/api/imports/'+preview['id'], {'notebook': api_book['id']}, acookie)
                     assert report['imported'] == 0 and report['skipped'] == 1
+                    # Voice requests require session, CSRF, note ownership and bounded PCM; they never save audio or edit notes.
+                    buf=io.BytesIO()
+                    with wave.open(buf,'wb') as sound:
+                        sound.setnchannels(1);sound.setsampwidth(2);sound.setframerate(16000);sound.writeframes(b'\0\0'*16000)
+                    voice=buf.getvalue();voice_path='/api/notes/'+api_note['id']+'/dictation';voice_headers={'Content-Type':'audio/wav'}
+                    assert web_request('POST',voice_path,headers=voice_headers,raw=voice)[0]==401
+                    assert web_request('POST',voice_path,cookie=bcookie,headers=voice_headers,raw=voice)[0]==404
+                    assert web_request('POST',voice_path,cookie=acookie,headers={**voice_headers,'Origin':'https://other.invalid'},raw=voice)[0]==403
+                    assert web_request('POST',voice_path,cookie=acookie,headers=voice_headers,raw=b'bad')[0]==400
+                    assert web_request('POST',voice_path,cookie=acookie,headers=voice_headers,raw=b'x'*(1920044+1))[0]==413
+                    assert asr_state['requests']==0
+                    _, before_voice, _=web_request('GET','/api/notes/'+api_note['id'],cookie=acookie)
+                    status, transcript, _=web_request('POST',voice_path,cookie=acookie,headers=voice_headers,raw=voice)
+                    assert status==200 and transcript['text']=='Dictado de prueba. <b>Texto literal</b>.' and transcript['language']=='es'
+                    asr_state['mode']='empty';assert web_request('POST',voice_path,cookie=acookie,headers=voice_headers,raw=voice)[0]==422
+                    asr_state['mode']='fail';assert web_request('POST',voice_path,cookie=acookie,headers=voice_headers,raw=voice)[0]==503
+                    asr_state['mode']='ok'
+                    _, after_voice, _=web_request('GET','/api/notes/'+api_note['id'],cookie=acookie)
+                    assert before_voice==after_voice
+                    print('PASS: dictation ownership, CSRF, PCM validation, duration cap, Spanish, empty speech and service failure without modifying notes')
                     # Authenticated offline ZIP exports preserve bytes and exclude foreign users/trash by default.
                     assert web_request('GET', '/api/exports?scope=all')[0] == 401
                     assert web_request('GET', '/api/exports?scope=note&id='+api_note['id'], cookie=bcookie)[0] == 404
@@ -395,6 +434,8 @@ def main():
                     web.terminate()
                     web.wait(timeout=10)
                     web_log.close()
+                    speech.shutdown()
+                    speech.server_close()
                     identity.shutdown()
                     identity.server_close()
             # The dashboard's Merge checkbox is the inverse of deleteMissing.
