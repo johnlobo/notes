@@ -49,39 +49,13 @@ jobs:
     environment: production
     steps:
       - uses: appleboy/ssh-action@v1
-        id: ssh
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-          SOURCE_SHA: ${{ github.sha }}
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER,SOURCE_SHA
-          capture_stdout: true
-          script: |
-            set -eu
-            # Sesión de ghcr.io solo para este despliegue: el token caduca y, guardado en ~/.docker, bloquea a las demás apps.
-            export DOCKER_CONFIG="$(mktemp -d)"
-            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            install_dir="$(mktemp -d)"
-            trap 'rm -rf "$install_dir" "$DOCKER_CONFIG"' EXIT
-            curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/install.sh" -o "$install_dir/install.sh"
-            curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/migrate-organization.py" -o "$install_dir/migrate-organization.py"
-            curl -fsSL "https://raw.githubusercontent.com/johnlobo/notes/$SOURCE_SHA/deploy/organization-schema.mjs" -o "$install_dir/organization-schema.mjs"
-            python3 "$install_dir/migrate-organization.py"
-            bash "$install_dir/install.sh" "$SOURCE_SHA"
-      - name: Verify Notes installer actually ran
-        env:
-          DEPLOY_OUTPUT: ${{ steps.ssh.outputs.stdout }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          if ! grep -Fxq "NOTES_DEPLOY_OK $SOURCE_SHA" <<< "$DEPLOY_OUTPUT"; then
-            echo "::error::The SSH key did not execute the Notes installer. Check server-side forced-command restrictions."
-            exit 1
-          fi
+          # La clave del servidor tiene un comando forzado (deploy-app notes):
+          # este script se ignora; el servidor siempre hace lo mismo.
+          script: deploy
       - name: Verify public website
         run: curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 https://notes.dp360.eu/admin -o /dev/null

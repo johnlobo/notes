@@ -126,7 +126,7 @@ Estas pruebas usan usuarios y tokens locales; el acceso real mediante Rauthy en 
 - `deploy/notes.caddy`: sitio `notes.dp360.eu`, separado del API `notes.apps.vps1.digitalpartners.es`.
 - GitHub Actions: comprobaciones en CI y, al publicar una release, imagen GHCR y despliegue SSH en `/home/ubuntu/docker/notes`.
 
-La acción presupone un repositorio `johnlobo/notes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. `deploy/install.sh` prepara `/home/ubuntu/docker/notes`, instala Compose, espera a que la aplicación responda y añade su bloque de Caddy si no existe, con copia de seguridad, validación y restauración en caso de fallo. Usa el Caddy existente en `/home/ubuntu/docker/caddy/Caddyfile`, su contenedor `caddy` y la red `proxy`, siguiendo Go. La acción comprueba después la URL HTTPS pública. No configura secretos ni modifica LoboBase.
+La acción presupone un repositorio `johnlobo/notes` y los secretos `SSH_HOST`, `SSH_PORT`, `SSH_USER` y `SSH_PRIVATE_KEY`, además del entorno `production`. La release comprueba que los cuatro secretos SSH estén configurados antes de construir la imagen. El despliegue usa el método común de vps1: `~/bin/deploy-app notes` descarga la imagen y actualiza el contenedor. La acción comprueba después la URL HTTPS pública. Los cambios en `compose.yml`, Caddy o el esquema de PocketBase no se aplican solos: hay que hacerlos en el VPS antes de publicar la release (para el esquema, `deploy/migrate-organization.py`). No configura secretos ni modifica LoboBase.
 
 Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El contenedor web no contiene una segunda base de datos. No se migra automáticamente ningún archivo SQLite de la implementación anterior.
 
@@ -134,16 +134,8 @@ Las copias de los datos corresponden a LoboBase (PocketBase y adjuntos). El cont
 
 ### Clave SSH de despliegue
 
-La clave de LinkSafe en este VPS tiene un comando forzado que solo ejecuta su propio despliegue, por lo que no sirve para Notes. Los secretos de host, puerto y usuario se reutilizan; `SSH_PRIVATE_KEY` de Notes contiene una clave nueva y exclusiva. Su parte pública está en `deploy/notes-ci.pub`. Nunca se guarda la parte privada en el repositorio.
-
-Antes del primer despliegue, un administrador debe autorizarla una sola vez en el VPS, como `ubuntu`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/johnlobo/notes/main/deploy/authorize-notes-key.sh | bash
-```
-
-El script conserva las claves existentes y añade la de Notes con `restrict` (sin PTY ni reenvíos SSH). Esta clave permite ejecutar los comandos necesarios para instalar el contenedor y configurar Caddy con los permisos del usuario de despliegue. El workflow exige además un marcador con el SHA desplegado: una clave que ejecute otro comando forzado no se considera un despliegue correcto.
+`SSH_PRIVATE_KEY` contiene una clave exclusiva de Notes (`gh-deploy-notes@vps1`). En el VPS está limitada con `restrict,command="/home/ubuntu/bin/deploy-app notes"`: solo puede lanzar este despliegue y se ignora cualquier otro comando. La parte privada nunca se guarda en el repositorio.
 
 ### Callback OIDC de Notes
 
-El cliente Rauthy `app-notes` debe autorizar `https://notes.dp360.eu/auth/callback` además de la ruta original de PocketBase. El workflow manual `Configure same-tab Notes login` añade solo esa URL, con una copia previa de la configuración en el VPS y verificación de que se conservan los demás ajustes, incluida la restricción `notes-users`. La clave del panel se utiliza dentro del VPS y no sale en logs ni llega al navegador. No modifica `users`, colecciones, grupos ni usuarios de Rauthy.
+El cliente Rauthy `app-notes` debe autorizar `https://notes.dp360.eu/auth/callback` además de la ruta original de PocketBase. El script `deploy/configure-login-callback.py`, que se ejecuta en el VPS como `ubuntu`, añade solo esa URL, con una copia previa de la configuración en el VPS y verificación de que se conservan los demás ajustes, incluida la restricción `notes-users`. La clave del panel se utiliza dentro del VPS y no sale en logs ni llega al navegador. No modifica `users`, colecciones, grupos ni usuarios de Rauthy.
