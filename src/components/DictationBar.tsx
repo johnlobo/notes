@@ -20,9 +20,9 @@ const DictationBar=forwardRef<DictationHandle,{noteId:string;onClose:()=>void;on
  async function stop(empty=false){
   if(state.current!=='recording'||!record.current)return;
   if(empty){record.current.cancel();record.current=null;setLevel(0);setError('No se ha detectado voz. Puedes volver a dictar.');change('error');return;}
-  change('transcribing');setLevel(0);setError('');
-  try{const blob=await record.current.stop();record.current=null;if(!alive.current||recordAbort.current?.signal.aborted)return;audio.current=blob;state.current='error';await transcribe();}
-  catch(e){if(alive.current&&!recordAbort.current?.signal.aborted){setError((e as Error).message);change('error');}}
+  const recording=record.current,controller=recordAbort.current;change('transcribing');setLevel(0);setError('');
+  try{const blob=await recording.stop();if(!alive.current||controller?.signal.aborted)return;record.current=null;audio.current=blob;state.current='error';await transcribe();}
+  catch(e){if(alive.current&&!controller?.signal.aborted){setError((e as Error).message);change('error');}}
  }
  const stopRef=useRef(stop);stopRef.current=stop;
  useEffect(()=>{if(phase!=='recording')return;const timer=setInterval(()=>{const elapsed=Math.min(60,Math.floor((performance.now()-started.current)/1000));setSeconds(elapsed);if(elapsed>=60)void stopRef.current();},200);return()=>clearInterval(timer);},[phase]);
