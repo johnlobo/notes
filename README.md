@@ -32,11 +32,13 @@ Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparec
 
 ## Dictado de notas
 
-En la barra de formato, **Dictar nota** abre la grabación en español. Pulsa **Iniciar grabación**, permite el micrófono y termina con **Terminar y transcribir**; se detiene automáticamente al minuto. Revisa y corrige el resultado y pulsa **Insertar en la nota**. Se añade en la posición original del cursor sin sustituir el texto seleccionado, se puede deshacer de una vez y usa el guardado habitual. El editor queda bloqueado mientras el diálogo está abierto para conservar esa posición.
+En la barra de formato, **Dictar nota** inicia directamente la grabación en español; permite el micrófono si el navegador lo solicita. Una barra junto al editor muestra el tiempo y el nivel del micrófono. Se detiene tras unos **dos segundos de silencio después de hablar**, al pulsar **Detener dictado** o al alcanzar un minuto. Si no detecta voz durante ocho segundos, detiene el micrófono sin enviar audio a transcribir. La detección local se basa en el nivel de sonido; un entorno ruidoso puede requerir detener manualmente.
+
+La transcripción se inserta automáticamente en la posición original del cursor sin sustituir el texto seleccionado. Puedes corregirla directamente en la nota o deshacerla de una vez; usa el guardado habitual. El editor queda bloqueado mientras dura el dictado para conservar la posición. **Cancelar** detiene la captura y descarta el dictado pendiente.
 
 La voz se captura mediante AudioWorklet, se remuestrea con Web Audio a PCM mono de 16 kHz y se envía al servidor de Notes. La API exige sesión, propiedad de la nota y origen válido, limita el audio a 60 segundos y permite una transcripción simultánea de Notes. `TINYASR_URL` es una variable solo de servidor (`http://tinyasr:8080` en la red Docker `proxy`). No se usan servicios de voz externos ni se crean registros de audio o adjuntos. TinyASR elimina sus archivos temporales al finalizar la petición.
 
-Si falla la transcripción, **Reintentar transcripción** reutiliza la grabación que permanece en memoria en esa ventana. **Descartar** o cerrar el diálogo libera el audio; recargar la página lo pierde. Los permisos del micrófono y HTTPS son necesarios. No requiere cambios en las colecciones. El límite de un minuto se comprueba por número de muestras, además del contador de la interfaz. El servidor aplica un tiempo máximo de 45 segundos a TinyASR y distingue audio vacío, formato no válido y servicio ocupado.
+Si falla la transcripción, **Reintentar transcripción** reutiliza la grabación que permanece en memoria en esa ventana y la inserta al completarse. **Cancelar** libera el audio; recargar la página lo pierde. Los permisos del micrófono y HTTPS son necesarios. No requiere cambios en las colecciones. El límite de un minuto se comprueba por número de muestras, además del contador de la interfaz. El servidor aplica un tiempo máximo de 45 segundos a TinyASR y distingue audio vacío, formato no válido y servicio ocupado.
 
 ## Libretas y notas fijadas
 
