@@ -1,10 +1,10 @@
 # Estado de Notes
 
-Actualizado el **31 de diciembre de 2026**.
+Actualizado el **1 de enero de 2027**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.15 · Dictado directo](https://github.com/johnlobo/notes/releases/tag/v0.1.15)**, correspondiente al commit `d2bea4875a06381357b45e3ba16e4de8aad28d40`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.16 · Confirmación de borrado](https://github.com/johnlobo/notes/releases/tag/v0.1.16)**, correspondiente al commit `acb110bc55ec51c4c59791798fd500a786b4becb`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -21,6 +21,7 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Identidad mediante LoboBase, PocketBase y el proveedor OIDC de Rauthy. El acceso se realiza en la misma pestaña, sin ventana emergente.
 - Datos privados por usuario, sin credenciales de administrador en la aplicación.
 - Crear y editar notas, guardado automático, búsqueda, favoritos, etiquetas, papelera y restauración.
+- Confirmación antes de mover una nota a la papelera: modal con el título, Cancelar, confirmación explícita, Escape y foco inicial en Cancelar. Cancelar no modifica la nota; confirmar conserva el contenido y permite restaurarla.
 - Título vacío en las notas nuevas, con **Sin Titulo** como placeholder que desaparece al escribir y reaparece al borrar el título. Se conserva al guardar y volver a abrir.
 - Libretas para agrupar notas y cambiar la libreta de una nota.
 - Editor con negrita, cursiva, subrayado, tachado, títulos, listas, tareas, citas, enlaces y deshacer/rehacer.
@@ -53,15 +54,16 @@ Las versiones desde v0.1.13 utilizan el servicio existente `tinyasr:8080` en la 
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.15](https://github.com/johnlobo/notes/actions/runs/52947779020): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.15](https://github.com/johnlobo/notes/actions/runs/52948135652): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.16](https://github.com/johnlobo/notes/actions/runs/53136974450): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.16](https://github.com/johnlobo/notes/actions/runs/53137279541): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
 - Regresión ENEX: vista previa de un archivo sintético de unos 27 MB con 145 notas y un adjunto de 20 MiB, con heap de Node limitado a 256 MB; la aplicación continúa respondiendo.
 - Exportación validada con aislamiento entre usuarios, selección de papelera, verificación de bytes y metadatos del ZIP y apertura del HTML sin conexión con imágenes. Redimensionado probado con puntero, control de ancho, tamaño original, guardado, recarga y deshacer/rehacer.
 - Organización validada con migración idempotente, permisos entre usuarios, guardas de borrado, movimientos con versiones y pruebas de navegador de renombrado, orden, selección múltiple, fijación/desfijación y recarga. La actualización del esquema de producción finalizó correctamente antes del despliegue.
 - Dictado validado con permisos, propiedad de la nota, origen, formato y duración PCM, errores y concurrencia. Pruebas de navegador con micrófono simulado y servicio de transcripción local de prueba: denegación, captura, reintento, barra sin modal, parada manual, voz sintética seguida de silencio, silencio inicial sin petición ASR, inserción automática literal en el cursor, deshacer/rehacer, guardado, cancelación, reinicio inmediato durante el cierre de la captura y liberación de las pistas del micrófono. Conectividad y formato comprobados contra TinyASR real con silencio sintético; pendiente evaluar la calidad con voz real y dispositivos físicos.
 - [Comprobación de TinyASR tras el despliegue](https://github.com/johnlobo/notes/actions/runs/52865276543): servicio accesible desde Notes, español disponible, petición WAV sintética correcta y limpieza temporal verificada en el servicio.
-- Comprobación pública del 31 de diciembre de 2026: `/admin` responde HTTP 200; los recursos públicos contienen la nueva barra de dictado y la parada manual, sin el modal anterior.
+- Confirmación de borrado validada en navegador: título de la nota, foco inicial seguro, cancelación sin cambiar versión ni estado, Escape, retorno del foco, envío confirmado a la papelera con contenido intacto y restauración.
+- Comprobación pública del 1 de enero de 2027: `/admin` responde HTTP 200; los recursos públicos contienen el modal de confirmación de borrado.
 
 ## Comportamientos y límites conocidos
 
