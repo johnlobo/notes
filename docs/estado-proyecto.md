@@ -4,7 +4,7 @@ Actualizado el **1 de enero de 2027**.
 
 ## Situación actual
 
-La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.17 · Bookmarklet y notas rápidas](https://github.com/johnlobo/notes/releases/tag/v0.1.17)**, correspondiente al commit `71ea6219472dc0a3696a2af634e9bcfdbc40e367`.
+La aplicación está desplegada en producción. La última versión publicada y desplegada es **[v0.1.18 · Tab del título al cuerpo](https://github.com/johnlobo/notes/releases/tag/v0.1.18)**, correspondiente al commit `ed06ceac8275dc5494c17dada4a8016d0de139e4`.
 
 | Recurso | Ubicación |
 | --- | --- |
@@ -23,6 +23,7 @@ El proyecto se llama **Notes**; el directorio de trabajo conserva el nombre ante
 - Crear y editar notas, guardado automático, búsqueda, favoritos, etiquetas, papelera y restauración.
 - Notas rápidas mediante bookmarklet instalable desde la barra lateral, con título, URL y selección de la página, comentario, libreta de destino, guardado explícito y apertura directa en el editor. Captura conservada durante el inicio de sesión; sin artículos completos ni imágenes.
 - Confirmación antes de mover una nota a la papelera: modal con el título, Cancelar, confirmación explícita, Escape y foco inicial en Cancelar. Cancelar no modifica la nota; confirmar conserva el contenido y permite restaurarla.
+- Tab desde el título pasa directamente al cuerpo editable de la nota, saltando los botones de formato. Shift+Tab conserva la navegación habitual.
 - Título vacío en las notas nuevas, con **Sin Titulo** como placeholder que desaparece al escribir y reaparece al borrar el título. Se conserva al guardar y volver a abrir.
 - Libretas para agrupar notas y cambiar la libreta de una nota.
 - Editor con negrita, cursiva, subrayado, tachado, títulos, listas, tareas, citas, enlaces y deshacer/rehacer.
@@ -55,8 +56,8 @@ Las versiones desde v0.1.13 utilizan el servicio existente `tinyasr:8080` en la 
 
 ## Validación de la versión desplegada
 
-- [CI de v0.1.17](https://github.com/johnlobo/notes/actions/runs/53144576726): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
-- [Despliegue de v0.1.17](https://github.com/johnlobo/notes/actions/runs/53144859923): completado correctamente, incluida la comprobación de la web pública.
+- [CI de v0.1.18](https://github.com/johnlobo/notes/actions/runs/53145375628): completada correctamente, con lint, TypeScript, pruebas unitarias, compilación y pruebas de integración y navegador contra PocketBase local desechable.
+- [Despliegue de v0.1.18](https://github.com/johnlobo/notes/actions/runs/53145631523): completado correctamente, incluida la comprobación de la web pública.
 - Las pruebas cubren guardado y recarga, conflictos de versión, aislamiento entre usuarios, archivos privados, importación, imágenes, tablas, atajos y borrado de adjuntos con cancelación y errores.
 - Regresión ENEX: vista previa de un archivo sintético de unos 27 MB con 145 notas y un adjunto de 20 MiB, con heap de Node limitado a 256 MB; la aplicación continúa respondiendo.
 - Exportación validada con aislamiento entre usuarios, selección de papelera, verificación de bytes y metadatos del ZIP y apertura del HTML sin conexión con imágenes. Redimensionado probado con puntero, control de ancho, tamaño original, guardado, recarga y deshacer/rehacer.
@@ -65,7 +66,7 @@ Las versiones desde v0.1.13 utilizan el servicio existente `tinyasr:8080` en la 
 - [Comprobación de TinyASR tras el despliegue](https://github.com/johnlobo/notes/actions/runs/52865276543): servicio accesible desde Notes, español disponible, petición WAV sintética correcta y limpieza temporal verificada en el servicio.
 - Confirmación de borrado validada en navegador: título de la nota, foco inicial seguro, cancelación sin cambiar versión ni estado, Escape, retorno del foco, envío confirmado a la papelera con contenido intacto y restauración.
 - Captura rápida validada con sesión, CSRF, propiedad de libreta, enlaces y límites, creación completa y texto literal. Navegador: bookmarklet real desde otro origen, fragmento retirado de la URL, ausencia de opener, metadatos/selección/comentario editables, guardado explícito, error y reintento, nota única, apertura directa y continuidad tras OAuth.
-- Comprobación pública del 1 de enero de 2027: `/admin` responde HTTP 200; `/capture` responde HTTP 200 y los recursos públicos incluyen el instalador del bookmarklet.
+- Comprobación pública del 1 de enero de 2027: `/admin` responde HTTP 200; `/capture` responde HTTP 200 y los recursos públicos incluyen el acceso directo por Tab del título al cuerpo.
 
 ## Comportamientos y límites conocidos
 

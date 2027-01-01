@@ -4,7 +4,7 @@ Aplicación privada de notas con libretas, etiquetas, favoritos, papelera, edito
 
 ## Estado del proyecto
 
-En producción con **[v0.1.17](https://github.com/johnlobo/notes/releases/tag/v0.1.17)**. Consulta el [estado actualizado del proyecto](docs/estado-proyecto.md) para ver las funcionalidades completadas, arquitectura, verificaciones y pendientes. Aplicación: https://notes.dp360.eu/admin.
+En producción con **[v0.1.18](https://github.com/johnlobo/notes/releases/tag/v0.1.18)**. Consulta el [estado actualizado del proyecto](docs/estado-proyecto.md) para ver las funcionalidades completadas, arquitectura, verificaciones y pendientes. Aplicación: https://notes.dp360.eu/admin.
 
 ## Desarrollo
 
@@ -28,7 +28,7 @@ Los datos y adjuntos se guardan en PocketBase. Las reglas importadas controlan e
 
 Las imágenes y descargas pasan por la API autenticada de Notes. El servidor solicita el token temporal del archivo a PocketBase; las notas solo conservan referencias estables `/api/attachments/<id>`. No se graban tokens caducables en el HTML. Al salir se borra la sesión de Notes; la sesión de Rauthy permanece abierta, como describe LoboBase.
 
-Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparece al escribir y vuelve al dejar el campo vacío. En la lista, las notas sin título conservan la etiqueta **Sin título**.
+Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparece al escribir y vuelve al dejar el campo vacío. En la lista, las notas sin título conservan la etiqueta **Sin título**. Al pulsar **Tab** desde el título, el foco pasa directamente al cuerpo de la nota; **Shift+Tab** mantiene la navegación habitual.
 
 Antes de mover una nota a la papelera aparece un modal con su título. Pulsa **Mover a la papelera** para confirmar o **Cancelar** para conservarla; Escape y el cierre también cancelan. La nota se puede restaurar desde la papelera.
 
