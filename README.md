@@ -32,6 +32,16 @@ Las notas nuevas muestran **Sin Titulo** como placeholder del título: desaparec
 
 Antes de mover una nota a la papelera aparece un modal con su título. Pulsa **Mover a la papelera** para confirmar o **Cancelar** para conservarla; Escape y el cierre también cancelan. La nota se puede restaurar desde la papelera.
 
+## Notas rápidas y bookmarklet
+
+Abre **Notas rápidas** en la barra lateral y arrastra **Guardar en Notes** a la barra de marcadores del navegador. La instalación manual permite copiar el código y pegarlo como dirección de un marcador con ese nombre.
+
+En una página web, selecciona el texto que quieras conservar y pulsa el marcador. Se abre una pestaña de Notes con el título, la URL y la selección en texto plano. Puedes corregirlos, añadir un comentario, elegir la libreta y pulsar **Guardar nota rápida**. No guarda nada hasta confirmar; **Ver nota** abre la nota creada en el editor. También se puede abrir `/capture` para una nota rápida vacía.
+
+Si necesitas iniciar sesión, la captura se conserva en `sessionStorage` de esa pestaña durante 30 minutos y el acceso vuelve a `/capture`. Se elimina al guardar o cancelar. El bookmarklet usa el fragmento de la URL, que no se envía al servidor, y abre sin acceso a la página original. No descarga el artículo completo ni sus imágenes. Admite títulos de hasta 500 caracteres, enlaces HTTP/HTTPS de hasta 4096, selección de hasta 20 000 y comentarios de hasta 10 000. Las páginas internas del navegador, algunos lectores PDF y las restricciones de ventanas emergentes o scripts pueden impedir su uso.
+
+La API `POST /api/captures` exige sesión y origen válido, valida la libreta del usuario y crea la nota completa en una sola operación, escapando el texto. No necesita nuevas colecciones, credenciales ni permisos CORS. El retorno OAuth acepta únicamente `/admin` y `/capture`.
+
 ## Dictado de notas
 
 En la barra de formato, **Dictar nota** inicia directamente la grabación en español; permite el micrófono si el navegador lo solicita. Una barra junto al editor muestra el tiempo y el nivel del micrófono. Se detiene tras unos **dos segundos de silencio después de hablar**, al pulsar **Detener dictado** o al alcanzar un minuto. Si no detecta voz durante ocho segundos, detiene el micrófono sin enviar audio a transcribir. La detección local se basa en el nivel de sonido; un entorno ruidoso puede requerir detener manualmente.

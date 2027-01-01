@@ -1,3 +1,4 @@
+import {createCapture} from '@/lib/capture-store';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { ClientResponseError, type RecordModel } from 'pocketbase';
@@ -44,6 +45,7 @@ async function handle(request:Request){
    return json(await transcribeDictation(owner,audio,request.signal));
   }
   if(path[0]==='notes'&&path[1]==='move'&&path.length===2&&method==='POST')return json(await moveNotes(pb,await body()));
+  if(path[0]==='captures'&&path.length===1&&method==='POST')return json(await createCapture(pb,await body()),201);
   if(path[0]==='notes'){
    const id=path[1];
    if(!id&&method==='GET'){

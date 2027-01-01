@@ -273,6 +273,18 @@ def main():
                     status, api_note, _ = web_request('POST', '/api/notes', {'notebook': api_book['id']}, acookie)
                     assert status == 201, api_note
                     assert web_request('GET', '/api/notes/'+api_note['id'], cookie=bcookie)[0] == 404
+                    _, capture_book, _ = web_request('POST', '/api/notebooks', {'name': 'Capture API fixture'}, acookie)
+                    capture_input={'notebook':capture_book['id'],'title':'Capture API fixture','url':'https://example.test/page?a=1&b=2','selection':'<script>evil()</script>','comment':'A thought <b>literal</b>'}
+                    assert web_request('POST','/api/captures',capture_input)[0]==401
+                    assert web_request('POST','/api/captures',capture_input,acookie,{'Origin':'https://other.invalid'})[0]==403
+                    assert web_request('POST','/api/captures',{**capture_input,'notebook':b['id']},acookie)[0]==404
+                    assert web_request('POST','/api/captures',{**capture_input,'url':'javascript:alert(1)'},acookie)[0]==400
+                    assert web_request('POST','/api/captures',{**capture_input,'selection':'x'*20001},acookie)[0]==400
+                    capture_status,captured,_=web_request('POST','/api/captures',capture_input,acookie)
+                    assert capture_status==201 and captured['version']==1 and captured['notebook']==capture_book['id'],captured
+                    assert '&lt;script&gt;' in captured['content'] and '<script>' not in captured['content'] and '<b>' not in captured['content'],captured
+                    assert web_request('GET','/api/notes/'+captured['id'],cookie=bcookie)[0]==404
+                    print('PASS: quick capture authentication, CSRF, notebook ownership, URL and size validation, atomic creation and literal text')
                     api_note.update(title='Desde la web', content='<p>Texto seguro</p><script>evil()</script>')
                     status, saved, _ = web_request('PUT', '/api/notes/'+api_note['id'], api_note, acookie)
                     assert status == 200 and saved['version'] == 2 and 'script' not in saved['content'], saved
