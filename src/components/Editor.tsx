@@ -17,7 +17,7 @@ import { privateImageReference, attachmentImage, readImageClipboard, writeImageC
 import { clipboardImages, INLINE_IMAGE_TYPES, type UploadedImage } from '@/lib/clipboard';
 import { Bold, Italic, Underline, List, ListOrdered, ListTodo, Link2, Heading2, Quote, Undo2, Redo2, Copy, Scissors, ClipboardPaste, Trash2, Strikethrough, Table2, Plus, Mic } from 'lucide-react';
 const shortcuts:Record<string,{name:string;key:string}>={Negrita:{name:'Bold',key:'b'},Cursiva:{name:'Italic',key:'i'},Subrayado:{name:'Underline',key:'u'},Tachado:{name:'Strikethrough',key:'s'},Título:{name:'Heading',key:'h'},Lista:{name:'Bullet list',key:'l'},'Lista numerada':{name:'Ordered list',key:'o'},'Lista de tareas':{name:'Checklist',key:'c'},Cita:{name:'Quote',key:'q'},Enlace:{name:'Link',key:'k'},'Insertar tabla':{name:'Table',key:'t'},Deshacer:{name:'Undo',key:'z'},Rehacer:{name:'Redo',key:'y'}};
-export type EditorHandle={insertAttachment:(id:string,name:string,mime:string)=>void};
+export type EditorHandle={focusBody:()=>boolean;insertAttachment:(id:string,name:string,mime:string)=>void};
 const Editor=forwardRef<EditorHandle,{noteId:string;content:string;disabled:boolean;onChange:(html:string)=>void;onPasteImages:(files:File[])=>Promise<UploadedImage[]>;onError:(message:string)=>void}>(function Editor({noteId,content,disabled,onChange,onPasteImages,onError},ref){
  const dictationBar=useRef<DictationHandle>(null);
  const [dictation,setDictation]=useState<{bookmark:SelectionBookmark;doc:ProseMirrorNode}|null>(null);
@@ -71,7 +71,7 @@ const Editor=forwardRef<EditorHandle,{noteId:string;content:string;disabled:bool
   },
  }});
  useEffect(()=>{editor?.setEditable(!disabled&&!clipboardBusy&&!dictation,false);if(editor&&!disabled&&!clipboardBusy&&!dictation&&restoreFocus.current){restoreFocus.current=false;editor.view.focus();}},[editor,disabled,clipboardBusy,dictation]);
- useImperativeHandle(ref,()=>({insertAttachment:(id,name,mime)=>{if(!editor||dictation)return;if(INLINE_IMAGE_TYPES.includes(mime))editor.chain().focus().setImage({src:`/api/attachments/${id}`,alt:name}).run();else editor.chain().focus().insertContent([{type:'text',text:name,marks:[{type:'link',attrs:{href:`/api/attachments/${id}`}}]},{type:'paragraph'}]).run();}}),[editor,dictation]);
+ useImperativeHandle(ref,()=>({focusBody:()=>{if(!editor||!editor.isEditable||paste.current.disabled)return false;return editor.commands.focus();},insertAttachment:(id,name,mime)=>{if(!editor||dictation)return;if(INLINE_IMAGE_TYPES.includes(mime))editor.chain().focus().setImage({src:`/api/attachments/${id}`,alt:name}).run();else editor.chain().focus().insertContent([{type:'text',text:name,marks:[{type:'link',attrs:{href:`/api/attachments/${id}`}}]},{type:'paragraph'}]).run();}}),[editor,dictation]);
  const tableState=useEditorState({editor,selector:({editor})=>{
   if(!editor)return null;
   let header=false;const {$from}=editor.state.selection;
